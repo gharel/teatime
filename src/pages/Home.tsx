@@ -113,14 +113,14 @@ export default function Home() {
 
       <div className="quick-grid mt">
         {next ? (
-        <button className="card highlight unit-card" style={{ textAlign: 'left', cursor: 'pointer' }} onClick={() => navigate(`/lecon/${next.id}`)}>
+        <button className="card highlight unit-card continue-card" style={{ textAlign: 'left', cursor: 'pointer' }} onClick={() => navigate(`/lecon/${next.id}`)}>
           <IconBadge icon={unitIcon(next.id)} tone="primary" size={26} className="unit-ico" />
           <div style={{ flex: 1 }}>
             <div className="tiny muted">{allDone ? 'Niveau terminé — à consolider' : 'Continuer mon parcours'}</div>
             <strong style={{ fontSize: '1.1rem' }}>{next.title}</strong>
             <div className="small muted">{next.canDo}</div>
           </div>
-          <span className="btn primary sm">
+          <span className="btn primary sm continue-cta">
             Continuer <Icon name="arrowRight" size={16} />
           </span>
         </button>

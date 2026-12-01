@@ -366,8 +366,10 @@ svg {
   flex-direction: column;
   justify-content: space-between;
 }
-.equal-blocks .quests-card {
-  justify-content: space-evenly;
+/* Quêtes : hauteur du contenu, sans vide réparti entre les lignes à côté de « Cette semaine » */
+.equal-blocks > * > .quests-card {
+  flex: 0 0 auto;
+  justify-content: flex-start;
 }
 .row {
   display: flex;
@@ -1078,6 +1080,13 @@ details[open] > .accordion-trigger .accordion-chevron {
   background: var(--primary);
   min-height: 3px;
 }
+/* Légende sous un graphique (Boîtes de Leitner) : détachée des libellés des barres */
+.bars + p {
+  margin: 14px 0 0;
+}
+.bars .bar span:last-child {
+  white-space: nowrap;
+}
 .bars .bar.today span.fill {
   background: var(--gold);
 }
@@ -1106,7 +1115,10 @@ details[open] > .accordion-trigger .accordion-chevron {
   padding: 10px 0;
 }
 .quest + .quest {
-  border-top: 1px dashed var(--border);
+  border-top: 1px solid var(--border);
+}
+.quest .progress {
+  margin-top: 8px;
 }
 .quest .check {
   width: 30px;
@@ -1119,7 +1131,7 @@ details[open] > .accordion-trigger .accordion-chevron {
 }
 .quest.done .check {
   background: var(--success);
-  color: #fff;
+  color: var(--card);
 }
 .game-card {
   display: flex;
@@ -1344,6 +1356,18 @@ details[open] > .accordion-trigger .accordion-chevron {
   align-items: center;
   text-decoration: none;
   color: inherit;
+}
+/* « Continuer mon parcours » : sur téléphone, le bouton passe sous le texte au lieu de le tasser. */
+.continue-card {
+  flex-wrap: wrap;
+}
+.continue-card > div {
+  min-width: 0;
+}
+@media (max-width: 520px) {
+  .continue-card .continue-cta {
+    flex-basis: 100%;
+  }
 }
 .unit-card .ico {
   width: 58px;
@@ -2077,7 +2101,7 @@ strong.label-icon,
   color: var(--text-soft);
 }
 .quest.done .check {
-  color: #fff;
+  color: var(--card);
 }
 .sev-dot {
   display: inline-block;
