@@ -77,10 +77,11 @@ export default function Path() {
       )}
 
       {searching ? (
-        <p className="small muted mt">
-          {list.length} leçon{list.length > 1 ? 's' : ''} trouvée{list.length > 1 ? 's' : ''} pour « {query.trim()} »
-          {' · '}
-          <button className="btn ghost sm" style={{ minHeight: 28 }} onClick={() => setQuery('')}>
+        <p className="small muted mt inline-actions">
+          <span>
+            {list.length} leçon{list.length > 1 ? 's' : ''} trouvée{list.length > 1 ? 's' : ''} pour « {query.trim()} »
+          </span>
+          <button className="btn ghost sm" onClick={() => setQuery('')}>
             Effacer
           </button>
         </p>
@@ -99,15 +100,12 @@ export default function Path() {
           </div>
           <div className="mt">
             <ProgressBar value={done / levelList.length} label={`Unités terminées en ${tab}`} />
-            <p className="tiny muted" style={{ marginTop: 6 }}>
-              {done}/4 unités terminées
+            <p className="tiny muted inline-actions" style={{ marginTop: 6 }}>
+              <span>{done}/4 unités terminées</span>
               {level !== tab && (
-                <>
-                  {' · '}
-                  <button className="btn ghost sm" style={{ minHeight: 28 }} onClick={() => setLevel(tab)}>
-                    Définir {tab} comme mon niveau
-                  </button>
-                </>
+                <button className="btn ghost sm" onClick={() => setLevel(tab)}>
+                  Définir {tab} comme mon niveau
+                </button>
               )}
             </p>
           </div>
