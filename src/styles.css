@@ -12,7 +12,7 @@
   --surface-2: var(--muted);
   --text: var(--foreground);
   --text-soft: var(--muted-foreground);
-  --primary-strong: color-mix(in oklch, var(--primary) 75%, var(--foreground));
+  --primary-strong: color-mix(in oklab, var(--primary) 75%, var(--foreground));
   --on-primary: var(--primary-foreground);
   --corail: #ff6b57;
   --corail-soft: #ffe3de;
@@ -438,7 +438,7 @@ svg {
   user-select: none;
 }
 .btn:hover {
-  background: color-mix(in oklch, var(--secondary), var(--foreground) 5%);
+  background: color-mix(in oklab, var(--secondary), var(--foreground) 5%);
 }
 .btn:disabled {
   opacity: 0.5;
@@ -451,7 +451,7 @@ svg {
 }
 .btn.primary:hover,
 .btn.accent:hover {
-  background: color-mix(in oklch, var(--primary) 90%, var(--background));
+  background: color-mix(in oklab, var(--primary) 90%, var(--background));
 }
 .btn.ghost {
   background: var(--background);
@@ -516,8 +516,8 @@ svg {
   border-radius: var(--radius-md);
   font-weight: 600;
   font-size: 0.875rem;
-  color: color-mix(in oklch, var(--lv, var(--primary)) 55%, var(--foreground));
-  background: color-mix(in oklch, var(--lv, var(--primary)) 14%, var(--card));
+  color: color-mix(in oklab, var(--lv, var(--primary)) 55%, var(--foreground));
+  background: color-mix(in oklab, var(--lv, var(--primary)) 14%, var(--card));
 }
 .level-badge.xl {
   align-self: center;
@@ -537,7 +537,7 @@ svg {
 .progress {
   height: 8px;
   border-radius: 4px;
-  background: color-mix(in oklch, var(--primary) 20%, transparent);
+  background: color-mix(in oklab, var(--primary) 20%, transparent);
   overflow: hidden;
 }
 .progress > span {
@@ -548,7 +548,7 @@ svg {
   transition: width 0.35s ease;
 }
 .progress.gold {
-  background: color-mix(in oklch, var(--gold) 25%, transparent);
+  background: color-mix(in oklab, var(--gold) 25%, transparent);
 }
 .progress.gold > span {
   background: var(--gold);
@@ -610,7 +610,7 @@ select {
 .input:focus {
   border-color: var(--ring);
   outline: none;
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 35%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 35%, transparent);
 }
 label.field {
   display: flex;
@@ -1048,7 +1048,7 @@ label.field span.hint {
   transition: background-color 0.15s ease;
 }
 .game-card:hover {
-  background: color-mix(in oklch, var(--card), var(--foreground) 3%);
+  background: color-mix(in oklab, var(--card), var(--foreground) 3%);
 }
 /* Le badge « Record » reste aligné en bas de chaque carte. */
 .game-card > .chip:last-child {
@@ -1236,9 +1236,9 @@ label.field span.hint {
 }
 /* Niveau choisi : teinte douce du niveau, texte foncé (4,5:1), comme les badges de niveau */
 .level-tab[aria-selected='true'] {
-  background: color-mix(in oklch, var(--lv) 14%, var(--card));
-  border-color: color-mix(in oklch, var(--lv) 55%, var(--foreground));
-  color: color-mix(in oklch, var(--lv) 55%, var(--foreground));
+  background: color-mix(in oklab, var(--lv) 14%, var(--card));
+  border-color: color-mix(in oklab, var(--lv) 55%, var(--foreground));
+  color: color-mix(in oklab, var(--lv) 55%, var(--foreground));
 }
 .unit-card {
   display: flex;

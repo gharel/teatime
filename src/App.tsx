@@ -86,7 +86,7 @@ export default function App() {
     const apply = () => {
       if (theme === 'auto') root.removeAttribute('data-theme');
       else root.setAttribute('data-theme', theme);
-      document.getElementById('meta-theme')?.setAttribute('content', resolvedTheme(theme) === 'dark' ? '#11161a' : '#FFF9F2');
+      document.getElementById('meta-theme')?.setAttribute('content', resolvedTheme(theme) === 'dark' ? '#0a0a0a' : '#ffffff');
       // Mode sombre forcé (Brave, Chrome Android) : on déclare nos thèmes pour qu'il n'inverse rien.
       document
         .getElementById('meta-color-scheme')

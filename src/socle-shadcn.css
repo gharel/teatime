@@ -87,10 +87,10 @@
   --sidebar-border: oklch(0.922 0 0);
 
   /* Teintes douces dérivées (fond 10 à 12 %) */
-  --primary-soft: color-mix(in oklch, var(--primary) 12%, var(--background));
-  --destructive-soft: color-mix(in oklch, var(--destructive) 10%, var(--background));
-  --success-soft: color-mix(in oklch, var(--success) 12%, var(--background));
-  --warning-soft: color-mix(in oklch, var(--warning) 14%, var(--background));
+  --primary-soft: color-mix(in oklab, var(--primary) 12%, var(--background));
+  --destructive-soft: color-mix(in oklab, var(--destructive) 10%, var(--background));
+  --success-soft: color-mix(in oklab, var(--success) 12%, var(--background));
+  --warning-soft: color-mix(in oklab, var(--warning) 14%, var(--background));
 }
 
 /* Thème sombre : système (sauf clair choisi) ou choisi */
@@ -124,10 +124,10 @@
     --sidebar-border: oklch(1 0 0 / 10%);
     --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
     --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);
-    --primary-soft: color-mix(in oklch, var(--primary) 16%, var(--background));
-    --destructive-soft: color-mix(in oklch, var(--destructive) 16%, var(--background));
-    --success-soft: color-mix(in oklch, var(--success) 16%, var(--background));
-    --warning-soft: color-mix(in oklch, var(--warning) 16%, var(--background));
+    --primary-soft: color-mix(in oklab, var(--primary) 16%, var(--background));
+    --destructive-soft: color-mix(in oklab, var(--destructive) 16%, var(--background));
+    --success-soft: color-mix(in oklab, var(--success) 16%, var(--background));
+    --warning-soft: color-mix(in oklab, var(--warning) 16%, var(--background));
   }
 }
 :root[data-theme='dark'] {
@@ -160,10 +160,10 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
   --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);
-  --primary-soft: color-mix(in oklch, var(--primary) 16%, var(--background));
-  --destructive-soft: color-mix(in oklch, var(--destructive) 16%, var(--background));
-  --success-soft: color-mix(in oklch, var(--success) 16%, var(--background));
-  --warning-soft: color-mix(in oklch, var(--warning) 16%, var(--background));
+  --primary-soft: color-mix(in oklab, var(--primary) 16%, var(--background));
+  --destructive-soft: color-mix(in oklab, var(--destructive) 16%, var(--background));
+  --success-soft: color-mix(in oklab, var(--success) 16%, var(--background));
+  --warning-soft: color-mix(in oklab, var(--warning) 16%, var(--background));
 }
 /* Clair choisi : le mode sombre forcé du navigateur ne l'inverse pas */
 :root[data-theme='light'] {
@@ -197,7 +197,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 ::selection {
-  background: color-mix(in oklch, var(--primary) 25%, transparent);
+  background: color-mix(in oklab, var(--primary) 25%, transparent);
 }
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--ring);
@@ -233,7 +233,7 @@ body {
     border-color var(--duree) var(--ease);
 }
 .ui-btn:hover {
-  background: color-mix(in oklch, var(--primary) 90%, var(--background));
+  background: color-mix(in oklab, var(--primary) 90%, var(--background));
 }
 .ui-btn:disabled,
 .ui-btn[aria-disabled='true'] {
@@ -251,7 +251,7 @@ body {
   color: var(--secondary-foreground);
 }
 .ui-btn--secondary:hover {
-  background: color-mix(in oklch, var(--secondary), var(--foreground) 5%);
+  background: color-mix(in oklab, var(--secondary), var(--foreground) 5%);
 }
 .ui-btn--outline {
   background: var(--background);
@@ -276,7 +276,7 @@ body {
   color: var(--destructive);
 }
 .ui-btn--destructive:hover {
-  background: color-mix(in oklch, var(--destructive) 20%, var(--background));
+  background: color-mix(in oklab, var(--destructive) 20%, var(--background));
 }
 .ui-btn--link {
   background: transparent;
@@ -351,13 +351,13 @@ body {
 .ui-textarea:focus-visible {
   outline: none;
   border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 35%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 35%, transparent);
 }
 .ui-input[aria-invalid='true'],
 .ui-select[aria-invalid='true'],
 .ui-textarea[aria-invalid='true'] {
   border-color: var(--destructive);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--destructive) 20%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
 }
 .ui-input:disabled,
 .ui-select:disabled,
@@ -366,11 +366,11 @@ body {
   cursor: not-allowed;
 }
 :root[data-theme='dark'] :is(.ui-input, .ui-select, .ui-textarea) {
-  background: color-mix(in oklch, var(--input) 30%, transparent);
+  background: color-mix(in oklab, var(--input) 30%, transparent);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) :is(.ui-input, .ui-select, .ui-textarea) {
-    background: color-mix(in oklch, var(--input) 30%, transparent);
+    background: color-mix(in oklab, var(--input) 30%, transparent);
   }
 }
 .ui-select {
@@ -480,7 +480,7 @@ body {
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
-  color: color-mix(in oklch, var(--foreground) 65%, transparent);
+  color: color-mix(in oklab, var(--foreground) 65%, transparent);
   font: 500 var(--text-sm) / 1.25 var(--font-sans);
   cursor: pointer;
   transition:
@@ -511,7 +511,7 @@ body {
     .est-actif
   ),
 :root[data-theme='dark'] .ui-tabs__trigger:has(input:checked) {
-  background: color-mix(in oklch, var(--input) 30%, var(--muted));
+  background: color-mix(in oklab, var(--input) 30%, var(--muted));
   border-color: var(--input);
 }
 @media (prefers-color-scheme: dark) {
@@ -524,7 +524,7 @@ body {
       .est-actif
     ),
   :root:not([data-theme='light']) .ui-tabs__trigger:has(input:checked) {
-    background: color-mix(in oklch, var(--input) 30%, var(--muted));
+    background: color-mix(in oklab, var(--input) 30%, var(--muted));
     border-color: var(--input);
   }
 }
@@ -614,7 +614,7 @@ body {
   color: var(--destructive);
 }
 .ui-alert--destructive .ui-alert__description {
-  color: color-mix(in oklch, var(--destructive) 90%, var(--foreground));
+  color: color-mix(in oklab, var(--destructive) 90%, var(--foreground));
 }
 
 /* ---------- Coque ---------- */
