@@ -147,9 +147,11 @@ svg {
   display: none;
 }
 .main {
+  /* Marge latérale de la page : les bandeaux pleine largeur (en-tête, retour en leçon) la reprennent. */
+  --marge-page: 16px;
   flex: 1;
   min-width: 0;
-  padding: 16px 16px calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
+  padding: 16px var(--marge-page) calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
 }
 .container {
   max-width: 980px;
@@ -258,7 +260,8 @@ svg {
     margin-left: auto;
   }
   .main {
-    padding: 0 32px 48px;
+    --marge-page: 32px;
+    padding: 0 var(--marge-page) 48px;
   }
 }
 .brand {
@@ -851,16 +854,17 @@ label.field span.hint {
 .feedback {
   position: sticky;
   bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
-  margin: 18px -16px 0;
-  padding: 16px;
-  border-radius: 18px 18px 0 0;
+  margin: 18px calc(-1 * var(--marge-page)) 0;
+  padding: 16px var(--marge-page);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   animation: slideup 0.2s ease;
 }
 @media (min-width: 900px) {
   .feedback {
     bottom: 0;
     margin: 18px 0 0;
-    border-radius: 18px;
+    padding: 16px;
+    border-radius: var(--radius-xl);
   }
 }
 .feedback.ok {
@@ -1637,12 +1641,7 @@ select.input {
 }
 @media (max-width: 480px) {
   .main {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-  .main > .mobile-header {
-    margin-inline: -12px;
-    padding-inline: 12px;
+    --marge-page: 12px;
   }
   .card {
     padding: 16px;
@@ -1722,13 +1721,13 @@ html.theme-anim * {
   justify-content: space-between;
   align-items: center;
   min-height: 56px;
-  margin: -16px -16px 16px;
-  padding: 0 16px;
+  margin: -16px calc(-1 * var(--marge-page)) 16px;
+  padding: 0 var(--marge-page);
   border-bottom: 1px solid var(--border);
 }
 @media (min-width: 900px) {
   .mobile-header {
-    margin: 0 -32px 28px;
+    margin: 0 calc(-1 * var(--marge-page)) 28px;
     padding: 0 24px;
   }
   .mobile-header .brand,
