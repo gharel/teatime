@@ -2,7 +2,7 @@
 
 *Document de cadrage : ce qui se fait de mieux en applications et en méthodes papier, ce que dit la recherche, et comment ces constats justifient la conception de l'application.*
 
-Dernière mise à jour : novembre 2026. Les descriptions de produits évoluent vite ; elles sont données à titre indicatif et doivent être revérifiées avant toute décision structurante. Aucun tarif n'est mentionné volontairement.
+Dernière mise à jour : décembre 2026. Les descriptions de produits évoluent vite ; elles sont données à titre indicatif et doivent être revérifiées avant toute décision structurante. Aucun tarif n'est mentionné volontairement.
 
 ---
 
@@ -250,7 +250,7 @@ Une règle de fond : la gamification doit servir l'apprentissage et non l'invers
 - **Test adaptatif de 20 questions** (grammaire, vocabulaire, compréhension écrite, compréhension orale via synthèse vocale), avec barre de progression ; départ au niveau B1, puis montée ou descente selon les réponses ; estimation finale de A1 à C2 avec descripteurs « Je peux… » et détail par compétence.
 - **Parcours par niveau** : 4 unités par niveau (24 au total). Chaque unité comprend un objectif « Je peux… », un point de grammaire expliqué en français avec un « piège francophone », du vocabulaire avec audio et 10 à 12 exercices variés (QCM, texte à trous, remise en ordre, traduction, dictée/écoute, répétition orale avec reconnaissance vocale) avec feedback immédiat et explication.
 - **Révisions espacées (Leitner)** des mots et des erreurs.
-- **Zone de jeu gamifiée** : XP, niveaux de joueur, série de jours avec joker, objectif quotidien choisi, quêtes du jour, badges, records personnels, mini-jeux (Chrono-Vocab, Faux amis, Puzzle de phrases, Dictée éclair, Défi prononciation avec paires minimales, Verbes irréguliers, Phrase juste ? sur les fautes typiques des francophones, Memory des mots, In, on ou at ? sur les prépositions de temps et de lieu). Pas de vies ni de cœurs punitifs, pas de classements contre de faux joueurs.
+- **Zone de jeu gamifiée** : XP, niveaux de joueur, série de jours avec joker, objectif quotidien choisi, quêtes du jour, badges, records personnels, mini-jeux (Chrono-Vocab, Faux amis, Puzzle de phrases, Dictée éclair, Défi prononciation avec paires minimales, Verbes irréguliers, Phrase juste ? sur les fautes typiques des francophones, Memory des mots, In, on ou at ? sur les prépositions de temps et de lieu, Verbes à particule, Formel ou familier ? sur les registres ; mode sans chronomètre). Pas de vies ni de cœurs punitifs, pas de classements contre de faux joueurs.
 - **Prof vocale Emma** : avatar 2D illustré en SVG avec synchronisation labiale (visèmes calculés à partir des phonèmes et de l'enveloppe audio), clignements, expressions ; conversation 100 % vocale sur dix thèmes (voyages, travail, vie personnelle, restaurant, loisirs, santé, shopping, technologie, entretien d'embauche, culture et société) adaptée au niveau ; correction par reformulation (recast) et explication courte en français ; détecteur de fautes typiques des francophones par règles ; mode mains-libres (détection de fin de parole) ou appui-pour-parler ; sous-titres, relecture, vitesse réglable.
 - **Pile technique gratuite et locale** : React, TypeScript et Vite (découpage du code) ; IA exécutée dans le navigateur via WebGPU/WASM dans des Web Workers : LLM via WebLLM (modèles ouverts de type Qwen ou Llama), synthèse vocale neuronale Kokoro-82M (kokoro-js, licence Apache 2.0) avec repli sur la synthèse du système, reconnaissance vocale via la Web Speech API (Chrome/Edge) ou Whisper local (Transformers.js) ; option Ollama en local ; mode « scripté » sans IA pour appareils modestes ; données stockées localement (localStorage / cache du navigateur), sans compte ni service payant.
 
@@ -287,17 +287,17 @@ Une règle de fond : la gamification doit servir l'apprentissage et non l'invers
 - **Pas de tuteur humain.** L'interaction réelle, la spontanéité et le feedback d'un expert restent irremplaçables ; nous recommandons un complément humain pour progresser au-delà de B2.
 - **Évaluation de la parole approximative.** La reconnaissance vocale transcrit mal certains accents ; une phrase correcte peut être rejetée. Le résultat de la prononciation doit être présenté comme indicatif et ne jamais pénaliser.
 - **Test de positionnement** : sans oral ni écrit productif (section 7).
-- **Données uniquement locales** : pas de synchronisation entre appareils ; vider les données du navigateur efface la progression. Une fonction d'export et d'import serait utile.
+- **Données uniquement locales** : pas de synchronisation entre appareils ; vider les données du navigateur efface la progression. L'export et l'import JSON (Réglages → Mes données) permettent de la sauvegarder et de la transférer.
 
 **Pistes d'amélioration.**
 
-1. Export/import de la progression (fichier JSON) pour sauvegarde et changement d'appareil.
+1. ~~Export/import de la progression~~ : fait (Réglages → Mes données).
 2. Évaluation de la qualité des corrections de LLM sur un jeu de phrases de francophones, avec garde-fous (ne corriger que si une règle ou un score de confiance le confirme).
 3. Reconnaissance vocale sur appareil généralisée dès que les navigateurs la supportent de façon fiable.
-4. Mesure locale (sans envoi) du temps de parole de l'apprenant dans les conversations, pour lui donner un retour sur son temps de parole.
-5. Production écrite guidée avec correction, pour compléter le test et le parcours.
+4. ~~Mesure locale du temps de parole~~ : faite (page « Mes progrès » : minutes avec Emma sur 7 jours et au total).
+5. ~~Production écrite guidée avec correction~~ : faite (Emma → Écrire : 24 sujets, correcteur par règles, correction par l'IA locale si elle est chargée, texte modèle).
 6. Tests d'utilisabilité avec de vrais apprenants francophones et audit d'accessibilité (lecteur d'écran, navigation clavier).
-7. Contenus supplémentaires : niveaux C1-C2 plus riches, verbes à particule, registres formel et informel.
+7. Contenus supplémentaires : en partie fait (14 mots et 2 exercices oraux par unité, mini-jeux « Verbes à particule » et « Formel ou familier ? », 6 missions de jeu de rôle) ; restent des niveaux C1-C2 plus riches et plus d'unités par niveau.
 
 ---
 

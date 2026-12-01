@@ -3,9 +3,12 @@
 Webapp d'apprentissage de l'anglais **pour francophones**, 100 % gratuite et locale :
 
 - **Test de niveau adaptatif** en 20 questions (A1 → C2) avec barre de progression ;
-- **Parcours de 24 unités** (4 par niveau CECRL), 285 exercices, révisions espacées ;
-- **Zone de jeu gamifiée** : XP, série de jours avec jokers, quêtes, badges, 9 mini-jeux ;
-- **Emma, prof d'anglais vocale** : avatar 2D illustré avec synchronisation labiale. Elle pose des questions par thème (voyages, travail, vie perso…) et corrige vos fautes à l'oral.
+- **Séance du jour** : réviser, apprendre, parler, en un bouton, selon l'objectif quotidien choisi ;
+- **Parcours de 24 unités** (4 par niveau CECRL), 309 exercices dont 48 oraux, 14 mots par unité ; une leçon quittée se reprend où on l'a laissée ;
+- **Révisions espacées en rappel actif** : mots à retrouver en anglais, phrases corrigées par Emma à corriger soi-même, mots à prononcer au micro ;
+- **Zone de jeu gamifiée** : XP, série de jours avec jokers, quêtes, badges, 11 mini-jeux (dont verbes à particule et registres), mode sans chronomètre ; les erreurs rejoignent les révisions ;
+- **Emma, prof d'anglais vocale** : avatar 2D illustré avec synchronisation labiale. Elle pose des questions par thème (voyages, travail, vie perso…), joue des **missions** (jeux de rôle avec objectifs : hôtel, restaurant, pharmacie…), corrige vos textes dans l'**atelier d'écriture** et garde l'**historique** des conversations ;
+- **Mes progrès** : minutes de parole, mots mémorisés, erreurs corrigées, objectifs « Je peux… » par niveau, historique des tests.
 
 Aucun compte, aucun serveur, aucun service payant : l'IA (dialogue, voix, reconnaissance vocale) tourne **dans le navigateur**.
 
@@ -60,7 +63,7 @@ Le certificat du serveur est régénéré à chaque lancement pour l'adresse IP 
 
 | Besoin | Techno | Pourquoi |
 |---|---|---|
-| Interface | **React 19 + TypeScript + Vite 8** | Build très rapide. Pages chargées à la demande et moteurs IA dans des chunks séparés, donc un premier écran léger (≈ 90 ko gzip). |
+| Interface | **React 19 + TypeScript + Vite 8** | Build très rapide. Pages chargées à la demande, moteurs IA, voix, écoute et dessin d'Emma dans des chunks séparés, donc un premier écran léger (≈ 120 ko gzip). |
 | Dialogue / correction | **WebLLM** (MLC) dans un Web Worker, WebGPU | LLM open source exécuté sur le GPU de l'utilisateur. Par défaut Llama 3.2 3B ; au choix Qwen 2.5 1.5B, Llama 3.2 1B, Phi 3.5, Llama 3.1 8B. Le modèle est mis en cache après le 1er téléchargement. |
 | Alternatives IA | **Ollama** (local) · **IA intégrée de Chrome** (Gemini Nano) · **mode scripté** | Ollama pour des modèles plus gros. Le mode scripté fonctionne partout sans IA : questions prédéfinies et correcteur par règles. |
 | Voix d'Emma | **Kokoro-82M** (`kokoro-js`, Apache 2.0) ou **Piper** (VITS, MIT, voix LJSpeech du domaine public) dans un Web Worker | Voix neuronale jouée par Web Audio, phrase par phrase. Kokoro, très naturelle, sur **GPU (WebGPU, ≈ 320 Mo)** choisi automatiquement quand il est disponible, sinon processeur (WASM 8 threads, ≈ 90 Mo) avec un tampon adaptatif anti-saccades. Sur un appareil trop lent pour elle (téléphone, iPhone sans multi-thread), **Piper** (≈ 64 Mo, ≈ 10× plus rapide) prend le relais. Repli sur la synthèse du système, en dernier recours sur iPhone : elle y est muette en mode silencieux. |
@@ -130,11 +133,12 @@ $env:OLLAMA_ORIGINS="*"; ollama serve
 
 - **Pédagogie contrastive pour francophones** : chaque unité a un « piège francophone ». Le correcteur (≈ 60 règles testées) cible les fautes typiques : *I have 25 years*, *since 3 years*, *I am agree*, *depend of*, *explain me*, *informations*, *if I will*, *have went*, *go in Japan*… Les explications sont en français.
 - **Feedback correctif** : Emma reformule à l'oral (recast) puis affiche la correction en diff (barré / ajouté) avec une explication. On peut redire la phrase corrigée au micro, ce qui travaille la prise en compte de la correction (*uptake*).
-- **Récupération active et répétition espacée** : boîtes de Leitner (1, 3, 7, 16, 35 jours). Les mots de chaque leçon, les exercices ratés et les phrases corrigées par Emma y entrent automatiquement.
-- **Maîtrise** : un exercice raté revient en fin de leçon. Les exercices voisins sont légèrement entrelacés (*interleaving*).
+- **Récupération active et répétition espacée** : boîtes de Leitner (1, 3, 7, 16, 35 jours). Les mots de chaque leçon et les exercices ratés y entrent pour le lendemain ; les phrases corrigées par Emma ou dans l'atelier d'écriture et les mots mal prononcés, tout de suite ; les erreurs des mini-jeux, le lendemain. On cherche la réponse avant de la voir : un mot se reconnaît d'abord (boîte 1), puis se retrouve en anglais ; une correction d'Emma se refait à partir de la phrase d'origine.
+- **Maîtrise** : un exercice raté revient en fin de leçon. Les exercices voisins sont légèrement entrelacés (*interleaving*). Une réponse libre refusée à tort peut être validée (« Ma réponse était juste ») : elle est acceptée ensuite.
+- **XP proportionnels à l'effort** (≈ 10 XP par minute, `src/lib/xp.ts`) : un échange avec Emma rapporte autant, corrigé ou non ; les objectifs quotidiens (50 à 300 XP, 5 à 30 minutes) en découlent.
 - **Test adaptatif** : modèle IRT 3PL avec mise à jour bayésienne de l'aptitude. La question suivante est choisie au niveau estimé, en alternant les compétences. Le bouton « Je ne sais pas » évite les réponses au hasard. Validé en simulation : le niveau d'un apprenant simulé est retrouvé à ±1 niveau dans plus de 85 % des cas.
 - **UX** :
-  - mobile-first, navigation par onglets, raccourcis clavier (1-4, Entrée) ;
+  - mobile-first, navigation par onglets, raccourcis clavier (1-4, Entrée, y compris après un clic sur une réponse) ; leçons, test, révisions et conversations en plein écran sur téléphone, boutons sous le pouce ;
   - feedback signalé par la couleur, une icône et un texte, annonces `aria-live` ;
   - thème clair/sombre, mouvements réduits respectés ;
   - « Je ne peux pas parler maintenant » ;
@@ -145,13 +149,13 @@ $env:OLLAMA_ORIGINS="*"; ollama serve
 
 ```
 src/
-  data/            contenus : test (72 q.), leçons A1→C2, thèmes du tuteur, faux amis, paires minimales
-  lib/             store + gamification, test adaptatif, correcteur, texte, TTS, STT, LLM, lip-sync
+  data/            contenus : test (72 q.), leçons A1→C2, thèmes et missions d'Emma, sujets d'écriture, faux amis, verbes à particule, registres, paires minimales
+  lib/             store + gamification (barème xp.ts, séance du jour plan.ts, progrès progress.ts), test adaptatif, correcteur, texte, TTS, STT, LLM, lip-sync
   workers/         Kokoro / Piper (TTS), Whisper (STT), MiniLM, WebLLM (LLM) ; *.core.ts servis seuls ou dans models.worker.ts (iPhone)
   tutor/           avatar SVG + moteur pédagogique d'Emma
   components/      exercices, UI partagée
-  pages/           accueil, test, parcours, leçon, révisions, jeux, Emma, réglages, méthode
-  games/           9 mini-jeux
+  pages/           accueil, test, parcours, leçon, révisions, jeux, Emma (et son atelier d'écriture, son historique), mes progrès, réglages, méthode
+  games/           11 mini-jeux
 docs/ANALYSE.md    benchmark et justification pédagogique
 ```
 

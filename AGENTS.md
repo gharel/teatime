@@ -6,7 +6,7 @@ Les demandes explicites de l’utilisateur priment sur ce document.
 
 ## Le produit
 
-Webapp gratuite d’apprentissage de l’anglais pour francophones, publiée sur https://gharel.github.io/teatime/ : test de niveau adaptatif, parcours de 24 leçons (A1 à C2), révisions espacées, mini-jeux, et Emma, prof d’anglais vocale. Toute l’IA (dialogue, voix, reconnaissance vocale, prononciation) tourne dans le navigateur ; aucune donnée ne quitte l’appareil.
+Webapp gratuite d’apprentissage de l’anglais pour francophones, publiée sur https://gharel.github.io/teatime/ : test de niveau adaptatif, séance du jour, parcours de 24 leçons (A1 à C2), révisions espacées en rappel actif, mini-jeux, page « Mes progrès », et Emma, prof d’anglais vocale (conversations, missions, atelier d’écriture). Toute l’IA (dialogue, voix, reconnaissance vocale, prononciation) tourne dans le navigateur ; aucune donnée ne quitte l’appareil.
 
 ## Organisation
 
@@ -14,11 +14,11 @@ Webapp gratuite d’apprentissage de l’anglais pour francophones, publiée sur
 index.html          Page unique et écran de démarrage (surveillance du chargement, thème avant le premier rendu)
 src/main.tsx        Démarrage, import des feuilles de style
 src/App.tsx         Coque : navigation, thème, routeur par ancre (#/parcours…)
-src/pages/          Un module par écran (accueil, test, parcours, leçon, révisions, jeux, Emma, réglages, méthode)
+src/pages/          Un module par écran (accueil, test, parcours, leçon, révisions, jeux, Emma et ses onglets, mes progrès, réglages, méthode)
 src/components/     Exercices et composants partagés (ui.tsx, Icon.tsx)
-src/games/          Les 9 mini-jeux
+src/games/          Les 11 mini-jeux
 src/tutor/          Avatar SVG et moteur pédagogique d’Emma
-src/lib/            Store (localStorage) et gamification, test adaptatif, correcteur, voix, micro, LLM
+src/lib/            Store (localStorage) et gamification (barème xp.ts, séance plan.ts, progrès progress.ts), test adaptatif, correcteur, voix, micro, LLM
 src/workers/        Moteurs IA en Web Worker (Kokoro, Piper, Whisper, MiniLM, WebLLM)
 src/data/           Contenus pédagogiques
 src/socle-shadcn.css  Socle commun des applis perso (ne pas modifier ici)
