@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/nunito';
+import '@fontsource-variable/geist';
+import './socle-shadcn.css';
 import './styles.css';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';

@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/nunito": "5.3.0",
+    "@fontsource-variable/geist": "5.3.0",
     "@huggingface/transformers": "3.8.1",
     "@mlc-ai/web-llm": "0.2.89",
     "kokoro-js": "1.2.1",

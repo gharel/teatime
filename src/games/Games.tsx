@@ -81,7 +81,7 @@ function GameOver({ game, score, unit, onReplay, xpFactor = 1 }: { game: GameId;
     <div className="card center">
       <IconBadge icon={res.record && score > 0 ? ICONS.trophy : ICONS.target} tone="gold" size={34} className="hero-ico" />
       <h2>{res.record && score > 0 ? 'Nouveau record !' : 'Partie terminée'}</h2>
-      <p style={{ fontSize: '2.4rem', fontWeight: 900, margin: 0 }}>
+      <p style={{ fontSize: '2.4rem', fontWeight: 600, margin: 0 }}>
         {score} <span className="small muted">{unit}</span>
       </p>
       <p className="muted">
@@ -211,7 +211,7 @@ export function ChronoVocab() {
       <Hud left={left} score={score} combo={combo} />
       <div className="card center" style={{ padding: 28 }}>
         <p className="muted small">{q.enToFr ? 'Traduisez en français' : 'Traduisez en anglais'}</p>
-        <p style={{ fontSize: '2rem', fontWeight: 900, margin: 0 }}>{q.enToFr ? q.item.en : q.item.fr}</p>
+        <p style={{ fontSize: '2rem', fontWeight: 600, margin: 0 }}>{q.enToFr ? q.item.en : q.item.fr}</p>
       </div>
       <div className="options mt">
         {q.options.map((o, i) => (
@@ -276,7 +276,7 @@ export function FauxAmis() {
         <p className="muted small">
           Mot {i + 1}/{ROUNDS} — que signifie :
         </p>
-        <p style={{ fontSize: '2.2rem', fontWeight: 900, margin: 0 }}>{ff.en}</p>
+        <p style={{ fontSize: '2.2rem', fontWeight: 600, margin: 0 }}>{ff.en}</p>
       </div>
       <div className="options mt">
         {options.map((o, k) => (
@@ -548,7 +548,7 @@ export function Prononciation() {
         <Hud score={score} />
         <div className="card center">
           <p className="muted small">Manche 2 · Dites ce virelangue (bonus jusqu'à 10 points)</p>
-          <p style={{ fontSize: '1.5rem', fontWeight: 900 }}>{twister.text}</p>
+          <p style={{ fontSize: '1.5rem', fontWeight: 600 }}>{twister.text}</p>
           <span className="chip primary">
             <Icon name="target" size={14} /> {twister.focus}
           </span>
@@ -725,7 +725,7 @@ export function VerbesIrreguliers() {
         <p className="muted small" style={{ margin: 0 }}>
           {v.fr}
         </p>
-        <p style={{ fontSize: '2.2rem', fontWeight: 900, margin: '4px 0 0' }}>
+        <p style={{ fontSize: '2.2rem', fontWeight: 600, margin: '4px 0 0' }}>
           to {v.base}{' '}
           <button className="round-btn" style={{ width: 34, height: 34, verticalAlign: 'middle' }} onClick={() => void say(v.base)} aria-label={`Écouter ${v.base}`}>
             <Icon name="speaker" size={16} />
@@ -879,7 +879,7 @@ export function PhraseJuste() {
       <Hud left={left} score={score} combo={combo} />
       <div className="card center" style={{ padding: 28 }}>
         <p className="muted small">Cette phrase est-elle correcte ?</p>
-        <p style={{ fontSize: '1.6rem', fontWeight: 900, margin: 0 }}>{shownText}</p>
+        <p style={{ fontSize: '1.6rem', fontWeight: 600, margin: 0 }}>{shownText}</p>
       </div>
       <div className="grid-2 mt">
         {[true, false].map((c) => (

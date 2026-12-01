@@ -170,8 +170,6 @@ export default function App() {
         {link({ path: '/methode', icon: 'method', label: 'Méthode' })}
         {link({ path: '/reglages', icon: 'settings', label: 'Réglages' })}
         <div className="sidebar-foot">
-          <ThemeToggle withLabel />
-          <br />
           100 % gratuit · IA locale
           <br />
           Vos données restent sur cet appareil.
@@ -179,15 +177,15 @@ export default function App() {
       </nav>
       <main id="main" className="main" tabIndex={-1}>
         {!immersive && (
-          <header className="mobile-header mobile-only">
+          <header className="mobile-header row">
             <a className="brand" href="#/" onClick={(e) => { e.preventDefault(); navigate('/'); }}>
               <img src="./favicon.svg" alt="" />
               <span className="brand-name">Tea Time</span>
             </a>
             <div className="row" style={{ gap: 6 }}>
+              <a className="btn sm icon-sm seulement-mobile" href="#/methode" onClick={(e) => { e.preventDefault(); navigate('/methode'); }} aria-label="Méthode" title="Méthode"><Icon name="method" size={16} /></a>
+              <a className="btn sm icon-sm seulement-mobile" href="#/reglages" onClick={(e) => { e.preventDefault(); navigate('/reglages'); }} aria-label="Réglages" title="Réglages"><Icon name="settings" size={16} /></a>
               <ThemeToggle />
-              <a className="btn ghost sm icon-sm" href="#/methode" onClick={(e) => { e.preventDefault(); navigate('/methode'); }} aria-label="Méthode" title="Méthode"><Icon name="method" size={18} /></a>
-              <a className="btn ghost sm icon-sm" href="#/reglages" onClick={(e) => { e.preventDefault(); navigate('/reglages'); }} aria-label="Réglages" title="Réglages"><Icon name="settings" size={18} /></a>
             </div>
           </header>
         )}

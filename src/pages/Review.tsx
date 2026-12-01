@@ -143,7 +143,7 @@ export default function Review() {
         <p>Répétition espacée : on revoit chaque mot et chaque erreur juste avant de l'oublier.</p>
       </div>
       <div className="card center">
-        <div className="big" style={{ fontSize: '2.6rem', fontWeight: 900 }}>
+        <div className="big" style={{ fontSize: '2.6rem', fontWeight: 600 }}>
           {due.length}
         </div>
         <p className="muted">carte(s) à réviser aujourd'hui · {total} au total</p>

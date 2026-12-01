@@ -97,6 +97,10 @@ Mesures en Chrome headless sur cette machine :
 | Llama 3.2 3B | ≈ 9 s par réplique complète (la voix démarre avant la fin) |
 | Whisper base | transcription en ≈ 1 s |
 
+## Interface
+
+Socle commun des applis perso (décidé le 1er décembre 2026) : `src/socle-shadcn.css`, copie du maître `perso/socle/socle-shadcn.css` (shadcn/ui en CSS pur : Geist, fond neutre, contrôles de 36 px, 44 px au doigt, rayons 8 et 14 px). Tea Time ne pose que sa couleur de marque (vert thé, `--marque`) et ses couleurs de données (niveaux CECRL, or, corail). Liste des corrections : `perso/docs/harmonisation-shadcn.md`.
+
 ## Déploiement statique
 
 `npm run build` puis servez `dist/` sur n'importe quel hébergeur statique gratuit : Netlify, Cloudflare Pages, GitHub Pages…
