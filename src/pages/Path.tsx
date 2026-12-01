@@ -33,7 +33,7 @@ export default function Path() {
           Parcours
         </h1>
         <p>
-          24 leçons, 4 par niveau du CECRL. <strong>Toutes sont en accès libre</strong> : suivez l'ordre conseillé ou allez directement à
+          24 leçons, 4 par niveau du CECRL. <strong>Toutes sont en accès libre</strong> : suivez l’ordre conseillé ou allez directement à
           celle qui vous intéresse.
         </p>
       </div>

@@ -12,12 +12,12 @@ import Icon from './Icon';
 
 /**
  * Copie synchrone, pendant le toucher : seule méthode fiable sur iOS (Safari, et surtout les
- * navigateurs WKWebView comme Brave, où l'API Clipboard échoue ou ne répond jamais).
+ * navigateurs WKWebView comme Brave, où l’API Clipboard échoue ou ne répond jamais).
  */
 function copyNow(text: string): boolean {
   const ta = document.createElement('textarea');
   ta.value = text;
-  // 16 px : pas de zoom automatique d'iOS ; hors de l'écran mais sélectionnable.
+  // 16 px : pas de zoom automatique d’iOS ; hors de l’écran mais sélectionnable.
   ta.style.cssText = 'position:fixed;top:0;left:-9999px;width:10px;height:10px;font-size:16px;opacity:0;';
   ta.contentEditable = 'true';
   ta.readOnly = false;

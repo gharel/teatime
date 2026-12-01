@@ -1,8 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, type ComponentType } from 'react';
-import { useRoute, ToastZone, Confetti, navigate, notify, resolvedTheme, ThemeToggle } from './components/ui';
-import { onSttNotice } from './lib/stt';
+import { useRoute, ToastZone, Confetti, navigate, notify, resolvedTheme, ThemeToggle, useImmersiveRequested } from './components/ui';
 import { dueCards, useAppState, getState } from './lib/store';
-import { onTtsNotice, tts } from './lib/tts';
 import { autoReload } from './lib/recover';
 import { checkForUpdate } from './lib/update';
 import Home from './pages/Home';
@@ -27,6 +25,7 @@ const Arcade = page(() => import('./pages/Arcade'));
 const Tutor = page(() => import('./pages/Tutor'));
 const Settings = page(() => import('./pages/Settings'));
 const Method = page(() => import('./pages/Method'));
+const Progress = page(() => import('./pages/Progress'));
 
 const TITLES: Record<string, string> = {
   '': 'Accueil',
@@ -38,6 +37,7 @@ const TITLES: Record<string, string> = {
   emma: 'Parler avec Emma',
   reglages: 'Réglages',
   methode: 'Méthode',
+  progres: 'Mes progrès',
 };
 
 const NAV: { path: string; icon: IconName; label: string }[] = [
@@ -60,11 +60,14 @@ function Page({ route }: { route: string }) {
     case 'lecon':
       return <Lesson key={arg} unitId={arg ?? ''} />;
     case 'revisions':
-      return <Review />;
+      // « #/revisions/seance » : la séance du jour lance directement les révisions.
+      return <Review autostart={arg === 'seance'} />;
     case 'jeux':
       return <Arcade key={arg ?? 'hub'} game={arg} />;
     case 'emma':
-      return <Tutor />;
+      return <Tutor tab={arg} />;
+    case 'progres':
+      return <Progress />;
     case 'reglages':
       return <Settings />;
     case 'methode':
@@ -78,7 +81,9 @@ export default function App() {
   const route = useRoute();
   const theme = useAppState((s) => s.settings.theme);
   const due = useAppState((s) => dueCards(s).length);
-  const immersive = route.startsWith('/lecon/') || route === '/test';
+  // Plein écran : leçon et test, et les pages qui le demandent (révisions, conversation en cours).
+  const requested = useImmersiveRequested();
+  const immersive = route.startsWith('/lecon/') || route === '/test' || requested;
 
   // Thème : attribut sur <html> + couleur de la barre du navigateur mobile, en suivant le système en mode auto.
   useEffect(() => {
@@ -87,7 +92,7 @@ export default function App() {
       if (theme === 'auto') root.removeAttribute('data-theme');
       else root.setAttribute('data-theme', theme);
       document.getElementById('meta-theme')?.setAttribute('content', resolvedTheme(theme) === 'dark' ? '#0a0a0a' : '#ffffff');
-      // Mode sombre forcé (Brave, Chrome Android) : on déclare nos thèmes pour qu'il n'inverse rien.
+      // Mode sombre forcé (Brave, Chrome Android) : on déclare nos thèmes pour qu’il n’inverse rien.
       document
         .getElementById('meta-color-scheme')
         ?.setAttribute('content', theme === 'light' ? 'only light' : theme === 'dark' ? 'dark' : 'light dark');
@@ -98,7 +103,7 @@ export default function App() {
     return () => mq.removeEventListener('change', apply);
   }, [theme]);
 
-  // Titre de l'onglet + focus sur le contenu à chaque changement de page (lecteurs d'écran).
+  // Titre de l’onglet + focus sur le contenu à chaque changement de page (lecteurs d’écran).
   const firstRender = useRef(true);
   useEffect(() => {
     const seg = route.split('/')[1] ?? '';
@@ -113,14 +118,17 @@ export default function App() {
   // Onglet restauré avec une ancienne version en cache (Brave sur iPhone) : la nouvelle est chargée.
   useEffect(() => checkForUpdate((msg) => notify('info', msg, 8000)), []);
 
-  // Bascule automatique de reconnaissance vocale (ex. service en ligne injoignable) : on prévient l'apprenant.
+  // Bascule automatique de reconnaissance vocale (ex. service en ligne injoignable) : on prévient l’apprenant.
+  // (voix et écoute sont chargées à la demande : elles ne pèsent pas sur le premier écran)
   useEffect(() => {
-    const un = onSttNotice((msg) => notify('mic', msg, 6000));
+    let alive = true;
+    const offs: (() => void)[] = [];
+    void import('./lib/stt').then((m) => alive && offs.push(m.onSttNotice((msg) => notify('mic', msg, 6000))));
     // Lecteur de la voix bloqué (iPhone) : un toucher le rétablit.
-    const unTts = onTtsNotice((msg) => notify('speaker', msg, 8000));
+    void import('./lib/tts').then((m) => alive && offs.push(m.onTtsNotice((msg) => notify('speaker', msg, 8000))));
     return () => {
-      un();
-      unTts();
+      alive = false;
+      offs.forEach((off) => off());
     };
   }, []);
 
@@ -130,8 +138,11 @@ export default function App() {
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
     const idle = (cb: () => void) => (w.requestIdleCallback ? w.requestIdleCallback(cb, { timeout: 4000 }) : w.setTimeout(cb, 1500));
     idle(() => {
-      if (getState().settings.ttsEngine === 'system' || tts.neural.status !== 'idle') return;
-      void tts.neuralCached().then((cached) => cached && tts.loadNeural());
+      if (getState().settings.ttsEngine === 'system') return;
+      void import('./lib/tts').then(({ tts }) => {
+        if (tts.neural.status !== 'idle') return;
+        void tts.neuralCached().then((cached) => cached && tts.loadNeural());
+      });
     });
   }, []);
 
@@ -161,7 +172,7 @@ export default function App() {
         className="skip-link"
         href="#main"
         onClick={(e) => {
-          // Le routeur lit le hash : « #main » afficherait l'accueil. On place seulement le focus.
+          // Le routeur lit le hash : « #main » afficherait l’accueil. On place seulement le focus.
           e.preventDefault();
           const main = document.getElementById('main');
           main?.focus();
@@ -176,6 +187,7 @@ export default function App() {
           <span className="brand-name">Tea Time English</span>
         </a>
         {NAV.map(link)}
+        {link({ path: '/progres', icon: 'progress', label: 'Mes progrès' })}
         {link({ path: '/test', icon: 'test', label: 'Test de niveau' })}
         {link({ path: '/methode', icon: 'method', label: 'Méthode' })}
         {link({ path: '/reglages', icon: 'settings', label: 'Réglages' })}
@@ -193,6 +205,7 @@ export default function App() {
               <span className="brand-name">Tea Time</span>
             </a>
             <div className="row" style={{ gap: 6 }}>
+              <a className="btn sm icon-sm seulement-mobile" href="#/progres" onClick={(e) => { e.preventDefault(); navigate('/progres'); }} aria-label="Mes progrès" title="Mes progrès"><Icon name="progress" size={16} /></a>
               <a className="btn sm icon-sm seulement-mobile" href="#/methode" onClick={(e) => { e.preventDefault(); navigate('/methode'); }} aria-label="Méthode" title="Méthode"><Icon name="method" size={16} /></a>
               <a className="btn sm icon-sm seulement-mobile" href="#/reglages" onClick={(e) => { e.preventDefault(); navigate('/reglages'); }} aria-label="Réglages" title="Réglages"><Icon name="settings" size={16} /></a>
               <ThemeToggle />

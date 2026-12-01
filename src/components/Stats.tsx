@@ -1,6 +1,49 @@
 import { dayKey, displayedStreak, playerLevel, questsOfDay, today, useAppState } from '../lib/store';
-import { ProgressBar, Ring } from './ui';
+import { navigate, ProgressBar, Ring } from './ui';
 import Icon, { ICONS, IconBadge } from './Icon';
+
+/** Bandeau compact de l’accueil : objectif du jour, série, XP. Mène à « Mes progrès ». */
+export function StatsStrip() {
+  const s = useAppState((st) => st);
+  const d = today(s);
+  const goal = s.profile.dailyGoal;
+  const streak = displayedStreak(s);
+  const pl = playerLevel(s.xp);
+  return (
+    <a
+      className="card stats-strip"
+      href="#/progres"
+      onClick={(e) => {
+        e.preventDefault();
+        navigate('/progres');
+      }}
+      aria-label={`Objectif du jour : ${d.xp} sur ${goal} XP. Série de ${streak} jour${streak > 1 ? 's' : ''}. ${s.xp} XP au total, rang ${pl.level}. Voir mes progrès`}
+    >
+      <Ring value={d.xp / goal} label="" small>
+        <Icon name="target" size={16} />
+      </Ring>
+      <span className="strip-item">
+        <strong>
+          {d.xp}/{goal} XP
+        </strong>
+        <span className="tiny muted">{d.xp >= goal ? 'objectif atteint' : 'aujourd’hui'}</span>
+      </span>
+      <span className="strip-item">
+        <strong className="label-icon">
+          <Icon name="flame" size={16} className="flame" /> {streak}
+        </strong>
+        <span className="tiny muted">jour{streak > 1 ? 's' : ''} de série</span>
+      </span>
+      <span className="strip-item">
+        <strong className="label-icon">
+          <Icon name="xp" size={16} className="xp" /> {s.xp}
+        </strong>
+        <span className="tiny muted">XP · rang {pl.level}</span>
+      </span>
+      <Icon name="next" size={18} className="quick-chevron" />
+    </a>
+  );
+}
 
 export function StatsHeader() {
   const s = useAppState((st) => st);
@@ -49,12 +92,12 @@ export function StatsHeader() {
         </div>
         <div className="mt">
           <div className="row between tiny">
-            <strong>Niveau joueur {pl.level}</strong>
+            <strong>Rang {pl.level}</strong>
             <span className="muted">
               {pl.current}/{pl.next} XP
             </span>
           </div>
-          <ProgressBar value={pl.progress} label={`Progression vers le niveau joueur ${pl.level + 1}`} gold thin />
+          <ProgressBar value={pl.progress} label={`Progression vers le rang ${pl.level + 1}`} gold thin />
         </div>
       </div>
     </div>

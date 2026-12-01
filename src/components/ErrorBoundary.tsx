@@ -3,7 +3,7 @@ import { journal } from '../lib/journal';
 
 interface Props {
   children: ReactNode;
-  /** Toute l'appli (plein écran) plutôt qu'une page. */
+  /** Toute l’appli (plein écran) plutôt qu’une page. */
   full?: boolean;
 }
 
@@ -12,8 +12,8 @@ function message(e: unknown): string {
 }
 
 /**
- * Filet de sécurité : sans lui, une erreur pendant l'affichage retire toute l'appli et laisse une page
- * vide (noire en thème sombre). On montre un message et « Recharger » à la place, et l'erreur est notée
+ * Filet de sécurité : sans lui, une erreur pendant l’affichage retire toute l’appli et laisse une page
+ * vide (noire en thème sombre). On montre un message et « Recharger » à la place, et l’erreur est notée
  * au journal (Réglages → Diagnostic).
  */
 export default class ErrorBoundary extends Component<Props, { failed: boolean; error: unknown }> {

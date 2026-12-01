@@ -1,5 +1,5 @@
-import { GAMES, GameRouter } from '../games/Games';
-import { BADGES, lastDays, updateDailyGoal, useAppState } from '../lib/store';
+import { GAMES, GameRouter, bestKey } from '../games/Games';
+import { BADGES, GOAL_OPTIONS, lastDays, updateDailyGoal, updateSettings, useAppState } from '../lib/store';
 import { navigate } from '../components/ui';
 import { Quests, StatsHeader } from '../components/Stats';
 import Icon, { ICONS, IconBadge, badgeIcon, gameIcon } from '../components/Icon';
@@ -20,6 +20,7 @@ export default function Arcade({ game }: { game?: string }) {
   }
   const week = lastDays(7, s);
   const max = Math.max(s.profile.dailyGoal, ...week.map((w) => w.xp));
+  const untimed = s.settings.gamesUntimed;
   return (
     <div className="container">
       <div className="page-head">
@@ -27,22 +28,36 @@ export default function Arcade({ game }: { game?: string }) {
           <IconBadge icon={ICONS.games} tone="gold" />
           Zone de jeu
         </h1>
-        <p>Gagnez de l'XP, tenez votre série, relevez les quêtes du jour et battez vos records.</p>
+        <p>Gagnez de l’XP, tenez votre série, relevez les quêtes du jour et battez vos records. Vos erreurs rejoignent vos révisions.</p>
       </div>
       <StatsHeader />
 
-      <h2 className="section-title">
-        <Icon name="games" /> Mini-jeux
-      </h2>
-      <div className="cards-3">
+      <div className="row between section-title" style={{ marginBottom: 12 }}>
+        <h2 className="label-icon" style={{ margin: 0, fontSize: '1.25rem' }}>
+          <Icon name="games" /> Mini-jeux
+        </h2>
+        <label className="switch inline-switch">
+          <span className="small">
+            <Icon name="untimed" size={16} className="inline-ico" /> Sans chronomètre
+          </span>
+          <input type="checkbox" role="switch" checked={untimed} onChange={(e) => updateSettings({ gamesUntimed: e.target.checked })} />
+        </label>
+      </div>
+      <div className="games-grid">
         {GAMES.map((g) => (
           <button key={g.id} className="game-card" onClick={() => navigate(`/jeux/${g.id}`)}>
-            <IconBadge icon={gameIcon(g.id)} tone="primary" size={26} className="unit-ico" />
+            <IconBadge icon={gameIcon(g.id)} tone="primary" size={24} className="unit-ico" />
             <strong>{g.title}</strong>
-            <span className="small muted">{g.desc}</span>
-            <span className="chip gold" style={{ alignSelf: 'flex-start' }}>
-              <Icon name="trophy" size={14} /> Record : {s.bests[g.id] ?? 0}
-            </span>
+            <span className="small muted game-desc">{g.desc}</span>
+            {s.bests[bestKey(g.id, untimed)] ? (
+              <span className="chip gold" style={{ alignSelf: 'flex-start' }}>
+                <Icon name="trophy" size={14} /> Record : {s.bests[bestKey(g.id, untimed)]}
+              </span>
+            ) : (
+              <span className="chip" style={{ alignSelf: 'flex-start' }}>
+                Nouveau
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -74,10 +89,12 @@ export default function Arcade({ game }: { game?: string }) {
             <label className="field mt small">
               Objectif quotidien
               <select className="input" value={s.profile.dailyGoal} onChange={(e) => updateDailyGoal(Number(e.target.value))}>
-                <option value={20}>Détente — 20 XP / jour (≈ 5 min)</option>
-                <option value={50}>Régulier — 50 XP / jour (≈ 10 min)</option>
-                <option value={100}>Sérieux — 100 XP / jour (≈ 20 min)</option>
-                <option value={150}>Intensif — 150 XP / jour (≈ 30 min)</option>
+                {GOAL_OPTIONS.map((g) => (
+                  <option key={g.xp} value={g.xp}>
+                    {g.label} : {g.xp} XP, ≈ {g.minutes} min
+                  </option>
+                ))}
+                {!GOAL_OPTIONS.some((g) => g.xp === s.profile.dailyGoal) && <option value={s.profile.dailyGoal}>{s.profile.dailyGoal} XP</option>}
               </select>
             </label>
           </div>

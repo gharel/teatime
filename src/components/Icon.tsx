@@ -1,15 +1,17 @@
 /* ------------------------------------------------------------------
  * Icônes (Lucide, licence ISC) : un vocabulaire visuel unique et sobre.
- * Seules les icônes importées ici sont embarquées dans l'application.
+ * Seules les icônes importées ici sont embarquées dans l’application.
  * ------------------------------------------------------------------ */
 import type { CSSProperties } from 'react';
 import {
   Share,
   Copy,
+  CornerDownLeft,
   ArrowRight,
   AudioLines,
   Award,
   BadgeCheck,
+  BedDouble,
   Bike,
   BookA,
   BookOpen,
@@ -17,8 +19,10 @@ import {
   Bot,
   Brain,
   Briefcase,
+  CalendarCheck,
   CalendarDays,
   ChartColumn,
+  ChartLine,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -35,6 +39,7 @@ import {
   Download,
   Dumbbell,
   Ear,
+  Flag,
   Flame,
   Footprints,
   Gamepad2,
@@ -54,8 +59,10 @@ import {
   Layers,
   Library,
   Lightbulb,
+  Link2,
   ListChecks,
   Lock,
+  Luggage,
   Map as MapIcon,
   MapPin,
   Medal,
@@ -69,14 +76,19 @@ import {
   Palette,
   PartyPopper,
   PenLine,
+  Pill,
+  Play,
   Plane,
   Puzzle,
   Quote,
+  Receipt,
   Replace,
   Rocket,
   RotateCcw,
   Scale,
   Scissors,
+  ScrollText,
+  Shirt,
   Search,
   Settings,
   ShoppingBag,
@@ -99,6 +111,8 @@ import {
   ThumbsDown,
   ThumbsUp,
   Timer,
+  TimerOff,
+  TrainFront,
   Trash,
   TrendingUp,
   TriangleAlert,
@@ -197,6 +211,14 @@ export const ICONS = {
   rocket: Rocket,
   graduation: GraduationCap,
   dictionary: BookA,
+  // séance, progrès, missions, écriture
+  progress: ChartLine,
+  session: CalendarCheck,
+  play: Play,
+  mission: Flag,
+  history: ScrollText,
+  enter: CornerDownLeft,
+  untimed: TimerOff,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
@@ -206,7 +228,7 @@ interface IconProps {
   size?: number;
   className?: string;
   style?: CSSProperties;
-  /** Texte alternatif : sinon l'icône est décorative (aria-hidden). */
+  /** Texte alternatif : sinon l’icône est décorative (aria-hidden). */
   label?: string;
   strokeWidth?: number;
 }
@@ -287,6 +309,13 @@ const TOPIC: Record<string, LucideIcon> = {
   tech: Smartphone,
   interview: Handshake,
   society: Landmark,
+  // missions (jeux de rôle)
+  'mission-hotel': BedDouble,
+  'mission-restaurant': UtensilsCrossed,
+  'mission-pharmacy': Pill,
+  'mission-luggage': Luggage,
+  'mission-shop-return': Receipt,
+  'mission-train': TrainFront,
 };
 export const topicIcon = (id: string): LucideIcon => TOPIC[id] ?? MessageCircle;
 
@@ -309,6 +338,8 @@ const BADGE: Record<string, LucideIcon> = {
   'reviews-50': Brain,
   'speak-10': Mic,
   'level-done': GraduationCap,
+  mission: Flag,
+  writer: PenLine,
 };
 export const badgeIcon = (id: string): LucideIcon => BADGE[id] ?? Award;
 
@@ -322,6 +353,8 @@ const GAME: Record<string, LucideIcon> = {
   'phrase-juste': SpellCheck,
   memory: Grid2x2,
   prepositions: Signpost,
+  particules: Link2,
+  registres: Shirt,
 };
 export const gameIcon = (id: string): LucideIcon => GAME[id] ?? Gamepad2;
 

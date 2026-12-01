@@ -11,8 +11,10 @@ import { MINIMAL_PAIRS, TONGUE_TWISTERS } from '../data/pronunciation';
 import { IRREGULAR_VERBS, formMatches, type IrregularVerb } from '../data/irregularVerbs';
 import { COMMON_MISTAKES, type CommonMistake } from '../data/commonMistakes';
 import { PREPOSITIONS, PREPOSITION_ITEMS, fillGap, type Preposition, type PrepositionItem } from '../data/prepositions';
+import { PARTICLES, PHRASAL_VERBS, particleGap, type Particle, type PhrasalVerb } from '../data/phrasalVerbs';
+import { REGISTER_PAIRS, REGISTER_SITUATIONS, type RegisterPair } from '../data/registers';
 import { checkAnswer, normalize, pick, shuffle, speechScore } from '../lib/text';
-import { claimQuests, getState, reward, saveBest } from '../lib/store';
+import { claimQuests, getState, relearnCards, reward, saveBest, type SrsCard } from '../lib/store';
 import { say } from '../lib/tts';
 import { listen } from '../lib/stt';
 import { celebrate, navigate, notify, notifyBadges, Rich, sfx, useKey } from '../components/ui';
@@ -28,7 +30,20 @@ export const GAMES = [
   { id: 'phrase-juste', title: 'Phrase juste ?', desc: '« I am agree » ? Repérez en 60 secondes les fautes typiques des francophones.' },
   { id: 'memory', title: 'Memory des mots', desc: 'Retrouvez les paires anglais–français en retournant le moins de cartes possible.' },
   { id: 'prepositions', title: 'In, on ou at ?', desc: 'At 9 o’clock, on Monday, in July… 60 secondes pour placer la bonne préposition.' },
+  { id: 'particules', title: 'Verbes à particule', desc: 'Give up, look after, turn down… Retrouvez la particule qui donne son sens au verbe.' },
+  { id: 'registres', title: 'Formel ou familier ?', desc: '« Purchase » ou « buy » ? Choisissez le mot juste selon la situation, du SMS à l’e-mail client.' },
 ] as const;
+
+/** Carte de révision créée par une erreur dans un jeu. */
+type MissCard = Omit<SrsCard, 'box' | 'due'>;
+
+/** Mode « sans chronomètre » : nombre de questions par partie. */
+export const UNTIMED_QUESTIONS = 15;
+
+const untimedMode = () => getState().settings.gamesUntimed;
+
+/** Clé du record : les parties sans chronomètre ont leurs propres records. */
+export const bestKey = (game: string, untimed = untimedMode()) => (untimed ? `${game}-libre` : game);
 
 export type GameId = (typeof GAMES)[number]['id'];
 
@@ -38,8 +53,40 @@ function levelsUpTo(): Level[] {
   return LEVELS.slice(0, idx + 1);
 }
 
-function vocabPool(): VocabItem[] {
+/** Mots des leçons, par identifiant de carte de révision (« v:unité:mot »). */
+const VOCAB_BY_CARD = new Map<string, VocabItem>(
+  LEVELS.flatMap((l) => UNITS_BY_LEVEL[l].flatMap((u) => u.vocab.map((v) => [`v:${u.id}:${v.en}`, v] as [string, VocabItem]))),
+);
+const CARD_OF_WORD = new Map<string, string>([...VOCAB_BY_CARD].map(([id, v]) => [v.en, id]));
+
+function levelVocab(): VocabItem[] {
   return levelsUpTo().flatMap((l) => UNITS_BY_LEVEL[l].flatMap((u) => u.vocab));
+}
+
+/**
+ * Vocabulaire des jeux : d’abord les mots déjà rencontrés dans les leçons (les plus fragiles deux fois
+ * plus souvent), complétés par ceux du niveau tant qu’il y en a moins de 12.
+ */
+function vocabPool(): VocabItem[] {
+  const studied: VocabItem[] = [];
+  for (const c of Object.values(getState().srs)) {
+    const v = c.kind === 'vocab' ? VOCAB_BY_CARD.get(c.id) : undefined;
+    if (!v) continue;
+    studied.push(v);
+    if (c.box <= 2) studied.push(v);
+  }
+  return new Set(studied.map((v) => v.en)).size < 12 ? [...studied, ...levelVocab()] : studied;
+}
+
+/** Carte de révision d’un mot raté (celle de sa leçon quand il en vient). */
+function vocabMiss(v: VocabItem): MissCard {
+  return { id: CARD_OF_WORD.get(v.en) ?? `v:jeu:${v.en}`, kind: 'vocab', front: v.en, back: v.fr, note: v.example };
+}
+
+/** Un seul exemplaire de chaque mot (pour les mauvaises réponses proposées). */
+function uniqueWords(list: VocabItem[]): VocabItem[] {
+  const seen = new Set<string>();
+  return list.filter((v) => !seen.has(v.fr) && !!seen.add(v.fr));
 }
 
 function orderPool(): OrderExercise[] {
@@ -52,7 +99,7 @@ function dictationPool(): string[] {
   const fromEx = levelsUpTo().flatMap((l) =>
     UNITS_BY_LEVEL[l].flatMap((u) => u.exercises.flatMap((e) => (e.type === 'listen' && !e.options ? [e.audio] : []))),
   );
-  const fromVocab = vocabPool()
+  const fromVocab = levelVocab()
     .map((v) => v.example)
     .filter((s) => s.split(' ').length <= 9 && !/\d/.test(s));
   return [...fromEx, ...fromVocab];
@@ -60,14 +107,32 @@ function dictationPool(): string[] {
 
 /* ------------------------------ Coque commune ------------------------------ */
 
-function GameOver({ game, score, unit, onReplay, xpFactor = 1 }: { game: GameId; score: number; unit: string; onReplay: () => void; xpFactor?: number }) {
+function GameOver({
+  game,
+  score,
+  unit,
+  onReplay,
+  xpFactor = 1,
+  misses = [],
+}: {
+  game: GameId;
+  score: number;
+  unit: string;
+  onReplay: () => void;
+  xpFactor?: number;
+  /** Erreurs de la partie : elles rejoignent les révisions (le lendemain). */
+  misses?: MissCard[];
+}) {
   const [res] = useState(() => {
-    const prev = getState().bests[game] ?? 0;
-    const record = saveBest(game, score);
+    const key = bestKey(game);
+    const prev = getState().bests[key] ?? 0;
+    const record = saveBest(key, score);
+    const unique = [...new Map(misses.map((m) => [m.id, m])).values()].slice(0, 10);
+    relearnCards(unique);
     const xp = Math.max(5, Math.round(score * xpFactor));
     const badges = reward({ xp, day: { games: 1 }, totals: { games: 1 } });
     const quests = claimQuests();
-    return { prev, record, xp, badges, quests };
+    return { prev, record, xp, badges, quests, missed: unique.length };
   });
   useEffect(() => {
     notifyBadges(res.badges);
@@ -85,8 +150,14 @@ function GameOver({ game, score, unit, onReplay, xpFactor = 1 }: { game: GameId;
         {score} <span className="small muted">{unit}</span>
       </p>
       <p className="muted">
-        Record précédent : {res.prev} · +{res.xp} XP
+        Record précédent{untimedMode() ? ' (sans chronomètre)' : ''} : {res.prev} · +{res.xp} XP
       </p>
+      {res.missed > 0 && (
+        <p className="small">
+          <Icon name="review" size={16} className="inline-ico" /> {res.missed > 1 ? `${res.missed} erreurs rejoignent` : 'Une erreur rejoint'} vos révisions
+          dès demain.
+        </p>
+      )}
       <div className="row" style={{ justifyContent: 'center' }}>
         <button className="btn" onClick={() => navigate('/jeux')}>
           ← Tous les jeux
@@ -121,12 +192,41 @@ function useCountdown(seconds: number, running: boolean, onEnd: () => void) {
   return left;
 }
 
-function Hud({ left, score, combo, label = 'pts' }: { left?: number; score: number; combo?: number; label?: string }) {
+/**
+ * Chronomètre de la partie ; en mode « sans chronomètre », la partie s’arrête après UNTIMED_QUESTIONS
+ * questions (answered() à chaque réponse ou question passée).
+ */
+function useGameClock(seconds: number, running: boolean, onEnd: () => void) {
+  const untimed = untimedMode();
+  const left = useCountdown(seconds, running && !untimed, onEnd);
+  const [done, setDone] = useState(0);
+  const doneRef = useRef(0);
+  const endRef = useRef(onEnd);
+  endRef.current = onEnd;
+  useEffect(() => {
+    if (!running) return;
+    doneRef.current = 0;
+    setDone(0);
+  }, [running]);
+  const answered = () => {
+    if (!untimed) return;
+    doneRef.current += 1;
+    setDone(doneRef.current);
+    if (doneRef.current >= UNTIMED_QUESTIONS) window.setTimeout(() => endRef.current(), 900);
+  };
+  return { left: untimed ? undefined : left, progress: untimed ? `${Math.min(done + 1, UNTIMED_QUESTIONS)}/${UNTIMED_QUESTIONS}` : undefined, answered };
+}
+
+function Hud({ left, progress, score, combo, label = 'pts' }: { left?: number; progress?: string; score: number; combo?: number; label?: string }) {
   return (
     <div className="row between mb">
       {left != null ? (
-        <span className="chip hud" style={{ color: left <= 10 ? 'var(--danger)' : undefined }} aria-live="off">
+        <span className={`chip hud${left <= 10 ? ' urgent' : ''}`} aria-live="off">
           <Icon name="hourglass" size={16} /> {left}s
+        </span>
+      ) : progress ? (
+        <span className="chip hud" aria-label={`Question ${progress}`}>
+          <Icon name="untimed" size={16} /> {progress}
         </span>
       ) : (
         <span />
@@ -143,15 +243,35 @@ function Hud({ left, score, combo, label = 'pts' }: { left?: number; score: numb
   );
 }
 
-function StartCard({ title, icon, desc, onStart, extra }: { title: string; icon: GameId; desc: string; onStart: () => void; extra?: React.ReactNode }) {
+function StartCard({
+  title,
+  icon,
+  desc,
+  onStart,
+  extra,
+  timed = false,
+}: {
+  title: string;
+  icon: GameId;
+  desc: string;
+  onStart: () => void;
+  extra?: React.ReactNode;
+  /** Jeu chronométré : le mode « sans chronomètre » le remplace par un nombre de questions. */
+  timed?: boolean;
+}) {
   return (
     <div className="card center">
       <IconBadge icon={gameIcon(icon)} tone="primary" size={34} className="hero-ico" />
       <h1>{title}</h1>
       <p className="muted">{desc}</p>
+      {timed && untimedMode() && (
+        <p className="chip primary" style={{ display: 'inline-flex' }}>
+          <Icon name="untimed" size={14} /> Sans chronomètre : {UNTIMED_QUESTIONS} questions, à votre rythme
+        </p>
+      )}
       {extra}
       <button className="btn primary lg" onClick={onStart} autoFocus>
-        C'est parti !
+        C’est parti !
       </button>
     </div>
   );
@@ -165,21 +285,23 @@ export function ChronoVocab() {
   const [combo, setCombo] = useState(0);
   const [round, setRound] = useState(0);
   const [flash, setFlash] = useState<null | number>(null);
+  const misses = useRef<MissCard[]>([]);
   const pool = useMemo(() => vocabPool(), []);
   const q = useMemo(() => {
     const item = pick(pool);
-    const wrong = shuffle(pool.filter((v) => v.fr !== item.fr)).slice(0, 3);
+    const wrong = shuffle(uniqueWords(pool.filter((v) => v.fr !== item.fr))).slice(0, 3);
     const enToFr = Math.random() < 0.7;
     const options = shuffle([item, ...wrong]);
     return { item, options, enToFr };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round, pool]);
-  const left = useCountdown(60, phase === 'play', () => setPhase('end'));
+  const clock = useGameClock(60, phase === 'play', () => setPhase('end'));
 
   const answer = (i: number) => {
     if (flash != null) return;
     const ok = q.options[i].fr === q.item.fr;
     setFlash(i);
+    clock.answered();
     if (ok) {
       const c = combo + 1;
       setCombo(c);
@@ -188,6 +310,7 @@ export function ChronoVocab() {
     } else {
       setCombo(0);
       sfx('ko');
+      misses.current.push(vocabMiss(q.item));
     }
     window.setTimeout(() => {
       setFlash(null);
@@ -203,12 +326,12 @@ export function ChronoVocab() {
   );
 
   if (phase === 'start')
-    return <StartCard icon="chrono" title="Chrono-Vocab" desc="Trouvez la bonne traduction. 5 bonnes réponses d'affilée = points doublés. Touches 1 à 4 au clavier." onStart={() => { setScore(0); setCombo(0); setPhase('play'); }} />;
-  if (phase === 'end') return <GameOver game="chrono" score={score} unit="points" onReplay={() => { setScore(0); setCombo(0); setRound((r) => r + 1); setPhase('play'); }} />;
+    return <StartCard timed icon="chrono" title="Chrono-Vocab" desc="Trouvez la bonne traduction, parmi vos mots des leçons. 5 bonnes réponses d’affilée = points doublés. Touches 1 à 4 au clavier." onStart={() => { misses.current = []; setScore(0); setCombo(0); setPhase('play'); }} />;
+  if (phase === 'end') return <GameOver game="chrono" score={score} unit="points" misses={misses.current} onReplay={() => { misses.current = []; setScore(0); setCombo(0); setRound((r) => r + 1); setPhase('play'); }} />;
 
   return (
     <div className="narrow">
-      <Hud left={left} score={score} combo={combo} />
+      <Hud left={clock.left} progress={clock.progress} score={score} combo={combo} />
       <div className="card center" style={{ padding: 28 }}>
         <p className="muted small">{q.enToFr ? 'Traduisez en français' : 'Traduisez en anglais'}</p>
         <p style={{ fontSize: '2rem', fontWeight: 600, margin: 0 }}>{q.enToFr ? q.item.en : q.item.fr}</p>
@@ -238,6 +361,7 @@ export function FauxAmis() {
   const [i, setI] = useState(0);
   const [score, setScore] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
+  const misses = useRef<MissCard[]>([]);
   const ff = deck[i];
   const options = useMemo(() => {
     if (!ff) return [];
@@ -252,12 +376,13 @@ export function FauxAmis() {
     setI(0);
     setScore(0);
     setPicked(null);
+    misses.current = [];
     setPhase('play');
   };
 
   if (phase === 'start')
     return <StartCard icon="faux-amis" title="Faux amis" desc={`${ROUNDS} mots anglais qui ressemblent au français… mais ne veulent pas dire la même chose. Saurez-vous éviter le piège ?`} onStart={restart} />;
-  if (phase === 'end') return <GameOver game="faux-amis" score={score} unit={`/ ${ROUNDS}`} xpFactor={3} onReplay={restart} />;
+  if (phase === 'end') return <GameOver game="faux-amis" score={score} unit={`/ ${ROUNDS}`} xpFactor={3} misses={misses.current} onReplay={restart} />;
 
   const choose = (k: number) => {
     if (picked != null) return;
@@ -265,7 +390,10 @@ export function FauxAmis() {
     if (options[k] === ff.realMeaning) {
       setScore((s) => s + 1);
       sfx('ok');
-    } else sfx('ko');
+    } else {
+      sfx('ko');
+      misses.current.push({ id: `ff:${ff.en}`, kind: 'vocab', front: ff.en, back: `${ff.realMeaning} (et non « ${ff.looksLike} »)`, note: ff.example });
+    }
     void say(ff.example);
   };
 
@@ -274,7 +402,7 @@ export function FauxAmis() {
       <Hud score={score} label={`/ ${ROUNDS}`} />
       <div className="card center" style={{ padding: 24 }}>
         <p className="muted small">
-          Mot {i + 1}/{ROUNDS} — que signifie :
+          Mot {i + 1}/{ROUNDS} : que signifie
         </p>
         <p style={{ fontSize: '2.2rem', fontWeight: 600, margin: 0 }}>{ff.en}</p>
       </div>
@@ -326,7 +454,8 @@ export function Puzzle() {
   const [picked, setPicked] = useState<number[]>([]);
   const [score, setScore] = useState(0);
   const [shake, setShake] = useState(false);
-  const left = useCountdown(90, phase === 'play', () => setPhase('end'));
+  const misses = useRef<MissCard[]>([]);
+  const clock = useGameClock(90, phase === 'play', () => setPhase('end'));
 
   useEffect(() => {
     setTiles(shuffle(ex.answer.split(/\s+/)));
@@ -342,9 +471,11 @@ export function Puzzle() {
     if (ok) {
       sfx('ok');
       setScore((s) => s + 1);
+      clock.answered();
       window.setTimeout(next, 250);
     } else {
       sfx('ko');
+      if (!misses.current.some((m) => m.ref === ex.id)) misses.current.push({ id: `x:${ex.id}`, kind: 'mistake', front: ex.answer, back: ex.explanation, ref: ex.id });
       setShake(true);
       window.setTimeout(() => {
         setShake(false);
@@ -355,12 +486,12 @@ export function Puzzle() {
   }, [picked]);
 
   if (phase === 'start')
-    return <StartCard icon="puzzle" title="Puzzle de phrases" desc="90 secondes. Touchez les mots dans le bon ordre. Une erreur ? La phrase se remet à zéro." onStart={() => { setScore(0); next(); setPhase('play'); }} />;
-  if (phase === 'end') return <GameOver game="puzzle" score={score} unit="phrases" xpFactor={4} onReplay={() => { setScore(0); next(); setPhase('play'); }} />;
+    return <StartCard timed icon="puzzle" title="Puzzle de phrases" desc="90 secondes. Touchez les mots dans le bon ordre. Une erreur ? La phrase se remet à zéro." onStart={() => { misses.current = []; setScore(0); next(); setPhase('play'); }} />;
+  if (phase === 'end') return <GameOver game="puzzle" score={score} unit="phrases" xpFactor={4} misses={misses.current} onReplay={() => { misses.current = []; setScore(0); next(); setPhase('play'); }} />;
 
   return (
     <div className="narrow">
-      <Hud left={left} score={score} label="phrases" />
+      <Hud left={clock.left} progress={clock.progress} score={score} label="phrases" />
       <div className="card">
         <p className="muted">« {ex.translation} »</p>
         <div className="tiles answer-line" style={shake ? { animation: 'pop .3s' } : undefined}>
@@ -378,7 +509,13 @@ export function Puzzle() {
           ))}
         </div>
         <div className="row mt" style={{ justifyContent: 'flex-end' }}>
-          <button className="btn ghost sm" onClick={next}>
+          <button
+            className="btn ghost sm"
+            onClick={() => {
+              clock.answered();
+              next();
+            }}
+          >
             Passer <Icon name="skip" size={16} />
           </button>
         </div>
@@ -547,7 +684,7 @@ export function Prononciation() {
       <div className="narrow">
         <Hud score={score} />
         <div className="card center">
-          <p className="muted small">Manche 2 · Dites ce virelangue (bonus jusqu'à 10 points)</p>
+          <p className="muted small">Manche 2 · Dites ce virelangue (bonus jusqu’à 10 points)</p>
           <p style={{ fontSize: '1.5rem', fontWeight: 600 }}>{twister.text}</p>
           <span className="chip primary">
             <Icon name="target" size={14} /> {twister.focus}
@@ -638,7 +775,7 @@ export function Prononciation() {
 
 /* ------------------------------ Verbes irréguliers ------------------------------ */
 
-/** Verbes indispensables jusqu'en A2, tous ensuite. */
+/** Verbes indispensables jusqu’en A2, tous ensuite. */
 function verbPool(): IrregularVerb[] {
   const lv = getState().profile.level ?? 'A2';
   return LEVELS.indexOf(lv) <= 1 ? IRREGULAR_VERBS.filter((v) => v.band === 'A') : IRREGULAR_VERBS;
@@ -657,7 +794,8 @@ export function VerbesIrreguliers() {
   const [shown, setShown] = useState<null | { past: boolean; part: boolean }>(null);
   const pastRef = useRef<HTMLInputElement>(null);
   const partRef = useRef<HTMLInputElement>(null);
-  const left = useCountdown(90, phase === 'play', () => setPhase('end'));
+  const misses = useRef<MissCard[]>([]);
+  const clock = useGameClock(90, phase === 'play', () => setPhase('end'));
   const v = deck[i % deck.length];
   const iRef = useRef(i);
   iRef.current = i;
@@ -670,6 +808,7 @@ export function VerbesIrreguliers() {
     setPast('');
     setPart('');
     setShown(null);
+    misses.current = [];
     setPhase('play');
   };
 
@@ -697,10 +836,13 @@ export function VerbesIrreguliers() {
     setCombo(c);
     setScore((s) => s + (Number(okPast) + Number(okPart)) * (c >= 5 ? 2 : 1));
     setShown({ past: okPast, part: okPart });
+    clock.answered();
+    if (!both)
+      misses.current.push({ id: `vb:${v.base}`, kind: 'vocab', front: `${v.base}, ${firstForm(v.past)}, ${firstForm(v.participle)}`, back: v.fr });
     void say(`${v.base}, ${firstForm(v.past)}, ${firstForm(v.participle)}`);
     if (both) {
       sfx('ok');
-      // Sans faute : verbe suivant automatiquement (sauf si l'apprenant a déjà avancé).
+      // Sans faute : verbe suivant automatiquement (sauf si l’apprenant a déjà avancé).
       const at = i;
       window.setTimeout(() => iRef.current === at && next(), 700);
     } else sfx('ko');
@@ -709,25 +851,26 @@ export function VerbesIrreguliers() {
   if (phase === 'start')
     return (
       <StartCard
+        timed
         icon="verbes"
         title="Verbes irréguliers"
-        desc="90 secondes. Pour chaque verbe, écrivez le prétérit puis le participe passé (go → went → gone). 1 point par forme juste, points doublés à partir de 5 verbes parfaits d'affilée."
+        desc="90 secondes. Pour chaque verbe, écrivez le prétérit puis le participe passé (go → went → gone). 1 point par forme juste, points doublés à partir de 5 verbes parfaits d’affilée."
         onStart={restart}
       />
     );
-  if (phase === 'end') return <GameOver game="verbes" score={score} unit="formes" xpFactor={1} onReplay={restart} />;
+  if (phase === 'end') return <GameOver game="verbes" score={score} unit="formes" xpFactor={1} misses={misses.current} onReplay={restart} />;
 
   const status = (ok: boolean | undefined) => (shown ? (ok ? ' ok' : ' ko') : '');
   return (
     <div className="narrow">
-      <Hud left={left} score={score} combo={combo} label="formes" />
+      <Hud left={clock.left} progress={clock.progress} score={score} combo={combo} label="formes" />
       <div className="card center" style={{ padding: 24 }}>
         <p className="muted small" style={{ margin: 0 }}>
           {v.fr}
         </p>
         <p style={{ fontSize: '2.2rem', fontWeight: 600, margin: '4px 0 0' }}>
           to {v.base}{' '}
-          <button className="round-btn" style={{ width: 34, height: 34, verticalAlign: 'middle' }} onClick={() => void say(v.base)} aria-label={`Écouter ${v.base}`}>
+          <button className="round-btn sm" style={{ verticalAlign: 'middle' }} onClick={() => void say(v.base)} aria-label={`Écouter ${v.base}`}>
             <Icon name="speaker" size={16} />
           </button>
         </p>
@@ -815,7 +958,8 @@ export function PhraseJuste() {
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [answer, setAnswer] = useState<null | { saidCorrect: boolean; ok: boolean }>(null);
-  const left = useCountdown(60, phase === 'play', () => setPhase('end'));
+  const misses = useRef<MissCard[]>([]);
+  const clock = useGameClock(60, phase === 'play', () => setPhase('end'));
   const r = deck[i % deck.length];
   const iRef = useRef(i);
   iRef.current = i;
@@ -826,6 +970,7 @@ export function PhraseJuste() {
     setScore(0);
     setCombo(0);
     setAnswer(null);
+    misses.current = [];
     setPhase('play');
   };
 
@@ -838,6 +983,17 @@ export function PhraseJuste() {
     if (answer) return;
     const ok = saidCorrect === !r.wrong;
     setAnswer({ saidCorrect, ok });
+    clock.answered();
+    // En révision : retrouver la phrase correcte à partir de la faute.
+    if (!ok)
+      misses.current.push({
+        id: `cm:${r.m.right.toLowerCase().slice(0, 60)}`,
+        kind: 'phrase',
+        front: r.m.right,
+        back: r.m.tip,
+        prompt: r.m.wrong,
+        note: 'Faute fréquente (jeu « Phrase juste ? »)',
+      });
     if (ok) {
       const c = combo + 1;
       setCombo(c);
@@ -865,18 +1021,19 @@ export function PhraseJuste() {
   if (phase === 'start')
     return (
       <StartCard
+        timed
         icon="phrase-juste"
         title="Phrase juste ?"
         desc="60 secondes. Chaque phrase est-elle correcte ou fautive ? Les pièges viennent des fautes les plus fréquentes des francophones. Touches 1 et 2 (ou ← →) au clavier."
         onStart={restart}
       />
     );
-  if (phase === 'end') return <GameOver game="phrase-juste" score={score} unit="points" xpFactor={2} onReplay={restart} />;
+  if (phase === 'end') return <GameOver game="phrase-juste" score={score} unit="points" xpFactor={2} misses={misses.current} onReplay={restart} />;
 
   const shownText = r.wrong ? r.m.wrong : r.m.right;
   return (
     <div className="narrow">
-      <Hud left={left} score={score} combo={combo} />
+      <Hud left={clock.left} progress={clock.progress} score={score} combo={combo} />
       <div className="card center" style={{ padding: 28 }}>
         <p className="muted small">Cette phrase est-elle correcte ?</p>
         <p style={{ fontSize: '1.6rem', fontWeight: 600, margin: 0 }}>{shownText}</p>
@@ -1068,7 +1225,8 @@ export function Prepositions() {
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [answer, setAnswer] = useState<null | { word: Preposition; ok: boolean }>(null);
-  const left = useCountdown(60, phase === 'play', () => setPhase('end'));
+  const misses = useRef<MissCard[]>([]);
+  const clock = useGameClock(60, phase === 'play', () => setPhase('end'));
   const item = deck[i % deck.length];
   const iRef = useRef(i);
   iRef.current = i;
@@ -1079,6 +1237,7 @@ export function Prepositions() {
     setScore(0);
     setCombo(0);
     setAnswer(null);
+    misses.current = [];
     setPhase('play');
   };
 
@@ -1091,6 +1250,16 @@ export function Prepositions() {
     if (answer) return;
     const ok = word === item.answer;
     setAnswer({ word, ok });
+    clock.answered();
+    if (!ok)
+      misses.current.push({
+        id: `prep:${fillGap(item).toLowerCase().slice(0, 60)}`,
+        kind: 'phrase',
+        front: fillGap(item),
+        back: item.tip,
+        prompt: fillGap(item, word),
+        note: 'Préposition (jeu « In, on ou at ? »)',
+      });
     if (ok) {
       const c = combo + 1;
       setCombo(c);
@@ -1117,18 +1286,19 @@ export function Prepositions() {
   if (phase === 'start')
     return (
       <StartCard
+        timed
         icon="prepositions"
         title="In, on ou at ?"
         desc="60 secondes pour compléter un maximum de phrases avec la bonne préposition de temps ou de lieu : at 9 o’clock, on Monday, in July… Touches 1, 2 et 3 au clavier."
         onStart={restart}
       />
     );
-  if (phase === 'end') return <GameOver game="prepositions" score={score} unit="points" xpFactor={2} onReplay={restart} />;
+  if (phase === 'end') return <GameOver game="prepositions" score={score} unit="points" xpFactor={2} misses={misses.current} onReplay={restart} />;
 
   const [before, after] = item.text.split('___');
   return (
     <div className="narrow">
-      <Hud left={left} score={score} combo={combo} />
+      <Hud left={clock.left} progress={clock.progress} score={score} combo={combo} />
       <div className="card center" style={{ padding: 28 }}>
         <p className="muted small">Complétez avec in, on ou at.</p>
         <p className="prep-sentence">
@@ -1173,8 +1343,266 @@ export function Prepositions() {
   );
 }
 
+/* ------------------------------ Verbes à particule ------------------------------ */
+
+/** Verbes à particule du niveau de l’apprenant (au moins jusqu’à B1, un cran au-dessus de son niveau). */
+function phrasalPool(): PhrasalVerb[] {
+  const lv = getState().profile.level ?? 'A2';
+  const max = Math.max(LEVELS.indexOf(lv) + 1, LEVELS.indexOf('B1'));
+  return PHRASAL_VERBS.filter((v) => LEVELS.indexOf(v.level) <= max);
+}
+
+export function Particules() {
+  const [phase, setPhase] = useState<'start' | 'play' | 'end'>('start');
+  const [deck, setDeck] = useState<PhrasalVerb[]>(() => shuffle(phrasalPool()));
+  const [i, setI] = useState(0);
+  const [score, setScore] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [answer, setAnswer] = useState<null | { p: Particle; ok: boolean }>(null);
+  const misses = useRef<MissCard[]>([]);
+  const clock = useGameClock(60, phase === 'play', () => setPhase('end'));
+  const pv = deck[i % deck.length];
+  const options = useMemo(() => shuffle([pv.particle, ...shuffle(PARTICLES.filter((p) => p !== pv.particle)).slice(0, 3)]), [pv]);
+  const iRef = useRef(i);
+  iRef.current = i;
+
+  const restart = () => {
+    setDeck(shuffle(phrasalPool()));
+    setI(0);
+    setScore(0);
+    setCombo(0);
+    setAnswer(null);
+    misses.current = [];
+    setPhase('play');
+  };
+  const next = () => {
+    setAnswer(null);
+    setI((v) => v + 1);
+  };
+  const choose = (p: Particle) => {
+    if (answer) return;
+    const ok = p === pv.particle;
+    setAnswer({ p, ok });
+    clock.answered();
+    void say(pv.example);
+    if (ok) {
+      const c = combo + 1;
+      setCombo(c);
+      setScore((s) => s + (c >= 5 ? 2 : 1));
+      sfx('ok');
+      const at = i;
+      window.setTimeout(() => iRef.current === at && next(), 1100);
+    } else {
+      setCombo(0);
+      sfx('ko');
+      misses.current.push({ id: `pv:${pv.verb}`, kind: 'vocab', front: pv.verb, back: pv.fr, note: pv.example });
+    }
+  };
+
+  useKey(
+    (e) => {
+      if (phase !== 'play') return;
+      const k = Number(e.key);
+      if (k >= 1 && k <= options.length) choose(options[k - 1]);
+      else if (e.key === 'Enter' && answer && !answer.ok) next();
+    },
+    [phase, answer, pv, combo, i, options],
+  );
+
+  if (phase === 'start')
+    return (
+      <StartCard
+        timed
+        icon="particules"
+        title="Verbes à particule"
+        desc="60 secondes. Le sens est donné en français : choisissez la particule qui complète le verbe (give up, look after…). Touches 1 à 4 au clavier."
+        onStart={restart}
+      />
+    );
+  if (phase === 'end') return <GameOver game="particules" score={score} unit="points" xpFactor={2} misses={misses.current} onReplay={restart} />;
+
+  const [before, after] = particleGap(pv).split('___');
+  return (
+    <div className="narrow">
+      <Hud left={clock.left} progress={clock.progress} score={score} combo={combo} />
+      <div className="card center" style={{ padding: 28 }}>
+        <p className="muted small">« {pv.fr} »</p>
+        <p className="prep-sentence">
+          {before}
+          <span className={'prep-gap' + (answer ? ' ok' : '')}>{answer ? pv.particle : '…'}</span>
+          {after}
+        </p>
+      </div>
+      <div className="options mt particle-options">
+        {options.map((p, k) => (
+          <button
+            key={p}
+            className={'option' + (answer ? (p === pv.particle ? ' correct' : p === answer.p ? ' wrong' : '') : '')}
+            style={{ justifyContent: 'center' }}
+            onClick={() => choose(p)}
+          >
+            <span className="key">{k + 1}</span>
+            <strong>{p}</strong>
+          </button>
+        ))}
+      </div>
+      {answer && !answer.ok && (
+        <div className="feedback ko">
+          <p style={{ margin: 0 }}>
+            <strong>{pv.verb}</strong> : {pv.fr}
+          </p>
+          <p className="small" style={{ margin: '6px 0 0' }}>
+            {pv.example}
+          </p>
+          <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 0 }}>
+            <button className="btn primary" autoFocus onClick={next}>
+              Suivant →
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------ Formel ou familier ? ------------------------------ */
+
+interface RegisterRound {
+  pair: RegisterPair;
+  formal: boolean;
+  situation: string;
+  options: string[];
+}
+
+function registerDeck(): RegisterRound[] {
+  return shuffle(REGISTER_PAIRS).map((pair) => {
+    const formal = Math.random() < 0.5;
+    return { pair, formal, situation: pick(formal ? REGISTER_SITUATIONS.formal : REGISTER_SITUATIONS.informal), options: shuffle([pair.formal, pair.informal]) };
+  });
+}
+
+export function Registres() {
+  const [phase, setPhase] = useState<'start' | 'play' | 'end'>('start');
+  const [deck, setDeck] = useState<RegisterRound[]>(() => registerDeck());
+  const [i, setI] = useState(0);
+  const [score, setScore] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [answer, setAnswer] = useState<null | { text: string; ok: boolean }>(null);
+  const misses = useRef<MissCard[]>([]);
+  const clock = useGameClock(60, phase === 'play', () => setPhase('end'));
+  const r = deck[i % deck.length];
+  const right = r.formal ? r.pair.formal : r.pair.informal;
+  const iRef = useRef(i);
+  iRef.current = i;
+
+  const restart = () => {
+    setDeck(registerDeck());
+    setI(0);
+    setScore(0);
+    setCombo(0);
+    setAnswer(null);
+    misses.current = [];
+    setPhase('play');
+  };
+  const next = () => {
+    setAnswer(null);
+    setI((v) => v + 1);
+  };
+  const choose = (text: string) => {
+    if (answer) return;
+    const ok = text === right;
+    setAnswer({ text, ok });
+    clock.answered();
+    if (ok) {
+      const c = combo + 1;
+      setCombo(c);
+      setScore((s) => s + (c >= 5 ? 2 : 1));
+      sfx('ok');
+      const at = i;
+      window.setTimeout(() => iRef.current === at && next(), 1100);
+    } else {
+      setCombo(0);
+      sfx('ko');
+      misses.current.push({
+        id: `rg:${r.pair.formal.toLowerCase().slice(0, 60)}`,
+        kind: 'vocab',
+        front: r.pair.formal,
+        back: `${r.pair.fr} (soutenu ; courant : ${r.pair.informal})`,
+      });
+    }
+  };
+
+  useKey(
+    (e) => {
+      if (phase !== 'play') return;
+      if (e.key === '1' || e.key === '2') choose(r.options[Number(e.key) - 1]);
+      else if (e.key === 'Enter' && answer && !answer.ok) next();
+    },
+    [phase, answer, r, combo, i],
+  );
+
+  if (phase === 'start')
+    return (
+      <StartCard
+        timed
+        icon="registres"
+        title="Formel ou familier ?"
+        desc="60 secondes. Pour chaque situation, choisissez l’expression qui convient : courante entre amis, soutenue à l’écrit professionnel. Touches 1 et 2 au clavier."
+        onStart={restart}
+      />
+    );
+  if (phase === 'end') return <GameOver game="registres" score={score} unit="points" xpFactor={2} misses={misses.current} onReplay={restart} />;
+
+  return (
+    <div className="narrow">
+      <Hud left={clock.left} progress={clock.progress} score={score} combo={combo} />
+      <div className="card center" style={{ padding: 24 }}>
+        <span className={`chip ${r.formal ? 'primary' : 'gold'}`}>{r.formal ? 'Situation formelle' : 'Situation familière'}</span>
+        <p style={{ fontSize: '1.2rem', fontWeight: 600, margin: '10px 0 4px' }}>{r.situation}</p>
+        <p className="muted small" style={{ margin: 0 }}>
+          Pour dire « {r.pair.fr} », vous écrivez :
+        </p>
+      </div>
+      <div className="grid-2 mt">
+        {r.options.map((o, k) => (
+          <button
+            key={o}
+            className={'option' + (answer ? (o === right ? ' correct' : o === answer.text ? ' wrong' : '') : '')}
+            style={{ justifyContent: 'center', minHeight: 70 }}
+            onClick={() => choose(o)}
+          >
+            <span className="key">{k + 1}</span>
+            {o}
+          </button>
+        ))}
+      </div>
+      {answer && !answer.ok && (
+        <div className="feedback ko">
+          <p style={{ margin: 0 }}>
+            Soutenu : <strong>{r.pair.formal}</strong> · courant : <strong>{r.pair.informal}</strong>
+          </p>
+          <p className="small" style={{ margin: '6px 0 0' }}>
+            {r.formal
+              ? 'À l’écrit professionnel, on choisit le registre soutenu.'
+              : 'Entre proches, le registre soutenu sonne raide : les francophones l’emploient souvent par réflexe (mots d’origine latine).'}
+          </p>
+          <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 0 }}>
+            <button className="btn primary" autoFocus onClick={next}>
+              Suivant →
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function GameRouter({ id }: { id: string }) {
   switch (id) {
+    case 'particules':
+      return <Particules />;
+    case 'registres':
+      return <Registres />;
     case 'prepositions':
       return <Prepositions />;
     case 'verbes':

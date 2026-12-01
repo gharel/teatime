@@ -7,8 +7,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { Level, TutorTopic } from '../types';
 import { LEVELS } from '../types';
 import { TOPICS } from '../data/topics';
+import { MISSIONS } from '../data/missions';
 import Avatar, { type AvatarMood, type AvatarState } from '../tutor/Avatar';
-import { TutorSession, type Correction } from '../tutor/engine';
+import { isMission, TutorSession, type Correction } from '../tutor/engine';
+import { reachedGoals } from '../tutor/goals';
 import { looksFrench } from '../tutor/understand';
 import { tts } from '../lib/tts';
 import {
@@ -25,7 +27,7 @@ import {
 import { llm, WEBLLM_MODELS } from '../lib/llm';
 import { wordDiff } from '../lib/corrector';
 import { pron } from '../lib/pron';
-import type { PronIssue, PronResult, WordAssessment } from '../lib/pronunciation';
+import type { PronResult } from '../lib/pronunciation';
 import { speechScore, splitSentences } from '../lib/text';
 import { interruptedLoads, isIOS } from '../lib/device';
 import { PIPER_VOICE } from '../lib/piper';
@@ -34,9 +36,14 @@ import { sharedModelWorker } from '../lib/modelWorker';
 import { crashOnStartup, setActivity, traceTime } from '../lib/recover';
 import { eventsBeforeCrash, journal, journalTime } from '../lib/journal';
 import { CopyDiagnosticsButton, CopyJournalButton } from '../components/Diagnostics';
-import { addSrsCards, claimQuests, getState, reward, updateSettings, useAppState, type LlmProvider } from '../lib/store';
-import { navigate, notify, notifyBadges, Rich, sfx, useService } from '../components/ui';
-import Icon, { ICONS, IconBadge, topicIcon } from '../components/Icon';
+import { addConversation, addSrsCards, claimQuests, getState, reward, updateSettings, useAppState, type LlmProvider } from '../lib/store';
+import { XP } from '../lib/xp';
+import { navigate, notify, notifyBadges, Rich, sfx, useImmersive, useService } from '../components/ui';
+import Icon, { ICONS, IconBadge, topicIcon, type IconName } from '../components/Icon';
+import { PronCard, PronRecap, PronText, pronCards } from '../components/Pron';
+import SessionNext from '../components/SessionNext';
+import WritingWorkshop from './EmmaWriting';
+import ConversationHistory from './EmmaHistory';
 
 interface Turn {
   id: number;
@@ -51,7 +58,8 @@ let turnId = 1;
 
 /* ------------------------------ Panneau moteurs ------------------------------ */
 
-export function EnginePanel({ compact = false }: { compact?: boolean }) {
+/** État et choix des moteurs. `aiOnly` : sans les lignes voix et écoute (déjà réglées dans Réglages). */
+export function EnginePanel({ compact = false, aiOnly = false }: { compact?: boolean; aiOnly?: boolean }) {
   const settings = useAppState((s) => s.settings);
   const neural = useService(tts, () => ({ ...tts.neural, model: tts.neuralModel }));
   const llmStatus = useService(llm, () => ({ ...llm.status }));
@@ -70,10 +78,11 @@ export function EnginePanel({ compact = false }: { compact?: boolean }) {
           <Icon name="cpu" /> Moteurs (100 % gratuits)
         </h3>
       )}
+      {!aiOnly && (
       <div className="engine-row">
         <span className={`status-dot ${settings.ttsEngine === 'system' || neural.status === 'unsupported' ? 'ready' : neural.status}`} />
         <div style={{ flex: 1 }}>
-          <strong className="small">Voix d'Emma</strong>
+          <strong className="small">Voix d’Emma</strong>
           <div className="tiny muted">
             {settings.ttsEngine === 'system'
               ? 'Voix du système'
@@ -129,13 +138,16 @@ export function EnginePanel({ compact = false }: { compact?: boolean }) {
           </button>
         )}
       </div>
-      <div className="engine-row">
-        <span className="status-dot ready" />
-        <div style={{ flex: 1 }}>
-          <strong className="small">Écoute</strong>
-          <div className="tiny muted">{sttLabel}</div>
+      )}
+      {!aiOnly && (
+        <div className="engine-row">
+          <span className="status-dot ready" />
+          <div style={{ flex: 1 }}>
+            <strong className="small">Écoute</strong>
+            <div className="tiny muted">{sttLabel}</div>
+          </div>
         </div>
-      </div>
+      )}
       <PronEngineRow />
       <div className="engine-row">
         <span className={`status-dot ${understanding.status === 'idle' ? 'ready' : understanding.status}`} />
@@ -199,18 +211,27 @@ function Progress({ value }: { value: number }) {
 
 let crashNoticeDismissed = false;
 
-export default function Tutor() {
-  const profileLevel = useAppState((s) => s.profile.level);
+type EmmaTab = 'conversation' | 'missions' | 'ecrire' | 'historique';
+const TABS: { id: EmmaTab; path: string; label: string; icon: IconName }[] = [
+  { id: 'conversation', path: '/emma', label: 'Discuter', icon: 'chat' },
+  { id: 'missions', path: '/emma/missions', label: 'Missions', icon: 'mission' },
+  { id: 'ecrire', path: '/emma/ecrire', label: 'Écrire', icon: 'write' },
+  { id: 'historique', path: '/emma/historique', label: 'Historique', icon: 'history' },
+];
+
+export default function Tutor({ tab }: { tab?: string }) {
+  const current: EmmaTab = tab === 'missions' || tab === 'ecrire' || tab === 'historique' ? tab : 'conversation';
+  // Voix, écoute et compréhension ne se préparent que pour parler (pas pour écrire ni relire).
+  const talk = current === 'conversation' || current === 'missions';
   const name = useAppState((s) => s.profile.name);
   const settings = useAppState((s) => s.settings);
-  const [topic, setTopic] = useState<TutorTopic>(TOPICS[0]);
-  const [level, setLevelState] = useState<Level>(profileLevel ?? 'A2');
   const [session, setSession] = useState<TutorSession | null>(null);
 
   // Recharge automatiquement depuis le cache ce qui a déjà été téléchargé.
   useEffect(() => {
+    if (!talk) return;
     void (async () => {
-      // La voix neuronale est l'essentiel de l'expérience : on la prépare dès l'arrivée sur la page.
+      // La voix neuronale est l’essentiel de l’expérience : on la prépare dès l’arrivée sur la page.
       if (settings.ttsEngine !== 'system' && tts.neural.status === 'idle') tts.loadNeural();
       // Un chargement du LLM déjà interrompu (onglet planté faute de mémoire ?) : pas de relance
       // automatique, sinon la page replanterait à chaque visite. Le bouton « Charger » reste disponible.
@@ -227,19 +248,19 @@ export default function Tutor() {
   }, []);
 
   // Un seul moteur de voix pour toute la page et la conversation (iPhone : jamais arrêté ici).
-  useEffect(() => tts.hold(), []);
+  useEffect(() => (talk ? tts.hold() : undefined), [talk]);
 
-  // iPhone (moteur partagé, un seul thread) : Whisper s'initialise juste après la voix, avant la
+  // iPhone (moteur partagé, un seul thread) : Whisper s’initialise juste après la voix, avant la
   // conversation ; sinon son initialisation (plusieurs secondes) couperait Emma en pleine phrase.
   useEffect(() => {
-    if (!sharedModelWorker() || resolveSttEngine() !== 'whisper') return;
+    if (!talk || !sharedModelWorker() || resolveSttEngine() !== 'whisper') return;
     let started = false;
     const tryStart = () => {
       if (started || whisper.status.status !== 'idle') return;
       const st = tts.neural.status;
       if (getState().settings.ttsEngine !== 'system' && (st === 'idle' || st === 'loading')) return;
       started = true;
-      // iPhone : Whisper est le seul moteur d'écoute fiable (voir stt.ts) : téléchargé ici au premier
+      // iPhone : Whisper est le seul moteur d’écoute fiable (voir stt.ts) : téléchargé ici au premier
       // passage, avant « Commencer » (le bouton attend, avec la progression).
       void whisperCached().then((cached) => {
         if ((cached || isIOS()) && whisper.status.status === 'idle') void whisper.load();
@@ -250,12 +271,13 @@ export default function Tutor() {
     return () => {
       un();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // iPhone : la compréhension (petit modèle) se prépare ici, après la voix et Whisper et avant la
-  // conversation, pour ne jamais se charger pendant qu'Emma parle.
+  // conversation, pour ne jamais se charger pendant qu’Emma parle.
   useEffect(() => {
-    if (!sharedModelWorker()) return;
+    if (!talk || !sharedModelWorker()) return;
     const tryStart = () => {
       if (semantic.status.status !== 'idle') return;
       const st = tts.neural.status;
@@ -270,9 +292,10 @@ export default function Tutor() {
       unTts();
       unStt();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // La page a été tuée pendant la dernière conversation (le navigateur l'a rechargée).
+  // La page a été tuée pendant la dernière conversation (le navigateur l’a rechargée).
   const [crash, setCrash] = useState(() => {
     const c = crashOnStartup();
     return c?.label.startsWith('conversation') && Date.now() - c.t < 30 * 60_000 && !crashNoticeDismissed ? c : null;
@@ -280,19 +303,24 @@ export default function Tutor() {
 
   useEffect(() => {
     // Changement de moteur : on (re)vérifie le statut
-    if (settings.llmProvider !== 'webllm') void llm.load();
+    if (talk && settings.llmProvider !== 'webllm') void llm.load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.llmProvider]);
 
   if (session) return <Conversation session={session} onExit={() => setSession(null)} />;
 
   return (
     <div className="container">
-      <div className="page-head">
-        <h1 className="title-icon">
-          <IconBadge icon={ICONS.chat} tone="accent" />
-          Parler avec Emma
-        </h1>
-        <p>Votre prof d'anglais vocale : elle vous pose des questions, vous répondez à voix haute, elle vous corrige avec bienveillance.</p>
+      <div className="emma-head">
+        <div className="avatar-mini" aria-hidden>
+          <Avatar state="idle" mood="happy" />
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <h1>Parler avec Emma</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Votre prof d’anglais vocale : elle vous pose des questions, vous répondez à voix haute, elle vous corrige avec bienveillance.
+          </p>
+        </div>
       </div>
       {crash && (
         <div className="card crash-card" role="alert">
@@ -342,96 +370,189 @@ export default function Tutor() {
           </div>
         </div>
       )}
-      <div className="tutor-layout">
-        <div className="card tutor-stage">
-          <div className="avatar-wrap">
-            <Avatar state="idle" mood="happy" />
-          </div>
-          <p className="center small muted" style={{ margin: 0 }}>
-            « Hi! I'm Emma. Choose a topic and let's talk! »
-          </p>
-        </div>
-        <div className="stack">
-          <div className="card">
-            <h3>1. Choisissez un thème</h3>
-            <div className="grid-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
-              {TOPICS.map((t) => (
-                <button key={t.id} className="topic-card" aria-pressed={topic.id === t.id} onClick={() => setTopic(t)}>
-                  <IconBadge icon={topicIcon(t.id)} tone={topic.id === t.id ? 'primary' : 'neutral'} size={22} />
-                  <span>
-                    <strong>{t.title}</strong>
-                    <span className="tiny muted" style={{ display: 'block' }}>
-                      {t.description}
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="card">
-            <h3>2. Niveau de la conversation</h3>
-            <div className="level-tabs" role="radiogroup" aria-label="Niveau">
-              {LEVELS.map((l) => (
-                <button key={l} role="radio" data-lv={l} aria-checked={level === l} aria-selected={level === l} className="level-tab" onClick={() => setLevelState(l)}>
-                  {l}
-                  {l === profileLevel && <Icon name="star" size={13} style={{ fill: 'currentColor', marginLeft: 4 }} label="mon niveau" />}
-                </button>
-              ))}
-            </div>
-            <label className="switch">
-              <span>
-                <strong>Micro ouvert en permanence</strong>
-                <span className="tiny muted" style={{ display: 'block' }}>
-                  Le micro s'active dès le début et reste ouvert : parlez quand vous voulez, la transcription s'affiche en direct. Emma
-                  répond après {(settings.silenceMs / 1000).toFixed(1)} s de silence.
-                </span>
-              </span>
-              <input type="checkbox" checked={settings.handsFree} onChange={(e) => updateSettings({ handsFree: e.target.checked })} />
-            </label>
-            <label className="switch">
-              <span>
-                <strong>Sous-titres</strong>
-                <span className="tiny muted" style={{ display: 'block' }}>
-                  Afficher ce que dit Emma (désactivez pour entraîner votre oreille).
-                </span>
-              </span>
-              <input type="checkbox" checked={settings.subtitles} onChange={(e) => updateSettings({ subtitles: e.target.checked })} />
-            </label>
-          </div>
-          <EnginePanel />
-          <StartButton
-            onStart={() => {
-              tts.unlockAudio();
-              setSession(new TutorSession(topic, level, name));
+      <nav className="seg-tabs" aria-label="Activités avec Emma">
+        {TABS.map((t) => (
+          <a
+            key={t.id}
+            href={`#${t.path}`}
+            className="seg-tab"
+            aria-current={current === t.id ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate(t.path);
             }}
-          />
-          <p className="tiny muted center">
-            Astuce : utilisez un casque ou des écouteurs pour éviter que le micro n'entende la voix d'Emma.
-          </p>
-          {isIOS() && (
-            <div className="row" style={{ justifyContent: 'center' }}>
-              <CopyJournalButton className="btn ghost sm" />
-            </div>
-          )}
-        </div>
-      </div>
+          >
+            <Icon name={t.icon} size={16} /> {t.label}
+          </a>
+        ))}
+      </nav>
+      {talk && (
+        <TalkSetup
+          key={current}
+          missions={current === 'missions'}
+          onStart={(topic, level) => {
+            tts.unlockAudio();
+            setSession(new TutorSession(topic, level, name));
+          }}
+        />
+      )}
+      {current === 'ecrire' && <WritingWorkshop />}
+      {current === 'historique' && <ConversationHistory />}
     </div>
   );
 }
 
+/** Préparation d’une conversation ou d’une mission : choix, niveau, options et état des moteurs. */
+function TalkSetup({ missions, onStart }: { missions: boolean; onStart: (topic: TutorTopic, level: Level) => void }) {
+  const profileLevel = useAppState((s) => s.profile.level);
+  const settings = useAppState((s) => s.settings);
+  const list: TutorTopic[] = missions ? MISSIONS : TOPICS;
+  const [topicId, setTopicId] = useState(list[0].id);
+  const [level, setLevelState] = useState<Level>(profileLevel ?? 'A2');
+  const topic = list.find((t) => t.id === topicId) ?? list[0];
+  const mission = isMission(topic) ? topic : null;
+  return (
+    <div className="talk-setup">
+      <div className="card">
+        <h2 className="card-title">{missions ? 'Choisissez une mission' : 'Choisissez un thème'}</h2>
+        {missions && (
+          <p className="small muted">Un jeu de rôle : Emma joue un personnage et vous avez des objectifs à atteindre, en anglais.</p>
+        )}
+        <div className="choice-grid">
+          {list.map((t) => {
+            const TI = topicIcon(t.id);
+            const sel = t.id === topic.id;
+            return (
+              <button key={t.id} className="topic-card compact" aria-pressed={sel} onClick={() => setTopicId(t.id)}>
+                <IconBadge icon={TI} tone={sel ? 'primary' : 'neutral'} size={20} />
+                <span style={{ minWidth: 0 }}>
+                  <strong>{t.title}</strong>
+                  <span className="tiny muted topic-desc">{isMission(t) ? `Emma : ${t.role.toLowerCase()}` : t.description}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {mission && (
+          <div className="mission-brief">
+            <p className="small" style={{ margin: 0 }}>
+              {mission.description}
+            </p>
+            <strong className="small label-icon">
+              <Icon name="mission" size={16} /> Vos objectifs
+            </strong>
+            <ul className="goal-list">
+              {mission.goals.map((g) => (
+                <li key={g.id}>
+                  <Icon name="target" size={16} /> {g.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+      <div className="card">
+        <h2 className="card-title">Niveau et options</h2>
+        <div className="level-tabs" role="radiogroup" aria-label="Niveau de la conversation">
+          {LEVELS.map((l) => (
+            <button key={l} role="radio" data-lv={l} aria-checked={level === l} className="level-tab" onClick={() => setLevelState(l)}>
+              {l}
+              {l === profileLevel && <Icon name="star" size={13} style={{ fill: 'currentColor', marginLeft: 4 }} label="mon niveau" />}
+            </button>
+          ))}
+        </div>
+        <label className="switch">
+          <span>
+            <strong>Micro ouvert en permanence</strong>
+            <span className="tiny muted" style={{ display: 'block' }}>
+              Parlez quand vous voulez, la transcription s’affiche en direct. Emma répond après {(settings.silenceMs / 1000).toFixed(1)} s de
+              silence.
+            </span>
+          </span>
+          <input type="checkbox" role="switch" checked={settings.handsFree} onChange={(e) => updateSettings({ handsFree: e.target.checked })} />
+        </label>
+        <label className="switch">
+          <span>
+            <strong>Sous-titres</strong>
+            <span className="tiny muted" style={{ display: 'block' }}>
+              Afficher ce que dit Emma (désactivez pour entraîner votre oreille).
+            </span>
+          </span>
+          <input type="checkbox" role="switch" checked={settings.subtitles} onChange={(e) => updateSettings({ subtitles: e.target.checked })} />
+        </label>
+      </div>
+      <EngineSummary />
+      <div className="start-bar">
+        <StartButton onStart={() => onStart(topic, level)} label={mission ? `Commencer la mission « ${mission.title} »` : undefined} />
+        <p className="tiny muted center" style={{ margin: '6px 0 0' }}>
+          Astuce : avec un casque ou des écouteurs, le micro n’entend pas la voix d’Emma.
+        </p>
+      </div>
+      {isIOS() && (
+        <div className="row" style={{ justifyContent: 'center' }}>
+          <CopyJournalButton className="btn ghost sm" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** État des moteurs en une ligne ; le détail (téléchargements, choix de l’IA) se déplie. */
+function EngineSummary() {
+  const settings = useAppState((s) => s.settings);
+  const neural = useService(tts, () => ({ ...tts.neural, model: tts.neuralModel }));
+  const llmStatus = useService(llm, () => ({ ...llm.status }));
+  const voice =
+    settings.ttsEngine === 'system'
+      ? 'voix du système'
+      : neural.status === 'ready'
+        ? neural.model === 'piper'
+          ? 'voix naturelle légère'
+          : 'voix naturelle'
+        : neural.status === 'loading'
+          ? 'voix en préparation'
+          : neural.status === 'idle'
+            ? 'voix naturelle à télécharger'
+            : 'voix du système (repli)';
+  const ear = resolveSttEngine() === 'whisper' ? 'écoute sur l’appareil' : 'écoute du navigateur';
+  const brain =
+    settings.llmProvider === 'scripted'
+      ? 'sans IA (questions prévues)'
+      : llmStatus.status === 'ready'
+        ? 'IA locale prête'
+        : llmStatus.status === 'loading'
+          ? 'IA en chargement'
+          : 'IA non chargée (questions prévues)';
+  const busy = neural.status === 'loading' || llmStatus.status === 'loading';
+  return (
+    <details className="card engine-summary">
+      <summary className="accordion-trigger">
+        <span className="small">
+          <span className={`status-dot ${busy ? 'loading' : 'ready'}`} /> <strong>{busy ? 'Préparation' : 'Prêt'}</strong> : {voice} · {ear} ·{' '}
+          {brain}
+        </span>
+        <Icon name="chevronDown" size={16} className="accordion-chevron" />
+      </summary>
+      <div className="mt">
+        <EnginePanel compact />
+      </div>
+    </details>
+  );
+}
+
 /**
- * Démarre la conversation. Désactivé tant que la voix d'Emma se charge : sinon elle parlerait avec
+ * Démarre la conversation. Désactivé tant que la voix d’Emma se charge : sinon elle parlerait avec
  * la voix du système (muette sur iPhone en mode silencieux). Sur iPhone, on attend aussi la fin de
- * l'initialisation de Whisper (même moteur : elle couperait Emma).
+ * l’initialisation de Whisper (même moteur : elle couperait Emma).
  */
-function StartButton({ onStart }: { onStart: () => void }) {
+function StartButton({ onStart, label }: { onStart: () => void; label?: string }) {
   const engine = useAppState((s) => s.settings.ttsEngine);
   const neural = useService(tts, () => ({ ...tts.neural }));
   const stt = useService(whisper, () => ({ ...whisper.status }));
   const voiceLoading = engine !== 'system' && (neural.status === 'idle' || neural.status === 'loading');
   const sttLoading = sharedModelWorker() && stt.status === 'loading';
   const understanding = useService(semantic, () => ({ ...semantic.status }));
-  // iPhone : la compréhension finit de se charger avant qu'Emma parle (jamais pendant).
+  // iPhone : la compréhension finit de se charger avant qu’Emma parle (jamais pendant).
   const undLoading = sharedModelWorker() && understanding.status === 'loading';
 
   if (voiceLoading || sttLoading || undLoading) {
@@ -441,7 +562,7 @@ function StartButton({ onStart }: { onStart: () => void }) {
       <div className="card center" aria-live="polite">
         <button className="btn primary lg block" disabled aria-busy="true">
           <Icon name="hourglass" />{' '}
-          {voiceLoading ? `Emma s'échauffe la voix…${pct}` : sttLoading ? `Préparation de l'écoute…${pct}` : `Préparation de la compréhension…${pct}`}
+          {voiceLoading ? `Emma s’échauffe la voix…${pct}` : sttLoading ? `Préparation de l’écoute…${pct}` : `Préparation de la compréhension…${pct}`}
         </button>
         <Progress value={progress} />
         <p className="tiny muted" style={{ margin: '8px 0 0' }}>
@@ -475,7 +596,7 @@ function StartButton({ onStart }: { onStart: () => void }) {
         onStart();
       }}
     >
-      <Icon name="mic" /> Commencer la conversation
+      <Icon name="mic" /> {label ?? 'Commencer la conversation'}
     </button>
   );
 }
@@ -501,6 +622,14 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
     xp: number;
     pron: PronResult[];
   }>(null);
+  // Plein écran pendant la conversation (le bilan rend la navigation).
+  useImmersive(!summary);
+  /** Mission : objectifs atteints, d’après tout ce que l’apprenant a dit. */
+  const mission = session.mission;
+  const [goals, setGoals] = useState<boolean[]>(() => mission?.goals.map(() => false) ?? []);
+  const goalsRef = useRef<boolean[]>(goals);
+  const said = useRef<string[]>([]);
+  const missionDone = useRef(false);
 
   const listener = useRef<ContinuousListener | null>(null);
   const [micOn, setMicOn] = useState(false);
@@ -513,8 +642,9 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
   const userTurns = useRef(0);
   const xpRef = useRef(0);
   const chatEnd = useRef<HTMLDivElement>(null);
+  const chatBox = useRef<HTMLDivElement>(null);
   const abortCtl = useRef<AbortController | null>(null);
-  /** Génération : toute action de l'utilisateur invalide les suites asynchrones en cours. */
+  /** Génération : toute action de l’utilisateur invalide les suites asynchrones en cours. */
   const gen = useRef(0);
 
   const rate = (() => {
@@ -523,10 +653,13 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
   })();
 
   useEffect(() => {
-    chatEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    // Écran large : la page défile jusqu'au dernier message. Téléphone : seul le fil défile, Emma et le
+    // micro restent à l'écran.
+    if (window.matchMedia('(min-width: 1000px)').matches) chatEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    else if (chatBox.current) chatBox.current.scrollTop = chatBox.current.scrollHeight;
   }, [turns, interim]);
 
-  // Activité en cours, retrouvée au démarrage suivant si l'onglet est tué (mémoire) en pleine conversation.
+  // Activité en cours, retrouvée au démarrage suivant si l’onglet est tué (mémoire) en pleine conversation.
   useEffect(() => {
     const what = { idle: 'en attente', listening: 'écoute', thinking: 'Emma réfléchit', speaking: 'Emma parle' }[state];
     // « Whisper » : un plantage pendant son écoute allège le modèle au démarrage suivant (iPhone, voir stt.ts).
@@ -543,7 +676,7 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
   const queuedChars = useRef(0);
   const enqueueSpeech = (text: string) => {
     setState('speaking');
-    // Le micro reste ouvert mais ignore ce qu'il capte pendant qu'Emma parle (pas d'écho).
+    // Le micro reste ouvert mais ignore ce qu’il capte pendant qu’Emma parle (pas d’écho).
     listener.current?.pause();
     // Une phrase = un job TTS : la voix démarre plus tôt et les sous-titres suivent phrase par phrase.
     for (const sentence of splitSentences(text)) {
@@ -575,11 +708,11 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
       tts.stop();
       speakQueue.current = Promise.resolve();
     }
-    // laisse finir l'écho éventuel de la pièce avant d'ouvrir le micro
+    // laisse finir l’écho éventuel de la pièce avant d’ouvrir le micro
     await new Promise((r) => setTimeout(r, 250));
   };
 
-  /** Fin du tour d'Emma : on rouvre l'écoute si le micro est actif. */
+  /** Fin du tour d’Emma : on rouvre l’écoute si le micro est actif. */
   const backToListening = () => {
     if (!alive.current) return;
     if (micOnRef.current) {
@@ -614,7 +747,7 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
     return listener.current;
   };
 
-  /** Active / coupe le micro (il reste ouvert jusqu'à ce qu'on le coupe). */
+  /** Active / coupe le micro (il reste ouvert jusqu’à ce qu’on le coupe). */
   const setMic = (on: boolean) => {
     micOnRef.current = on;
     setMicOn(on);
@@ -639,6 +772,26 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
     }
   };
 
+  /** Mission : nouveaux objectifs atteints (XP, annonce), puis mission accomplie. */
+  const checkGoals = (text: string) => {
+    if (!mission) return;
+    said.current = [...said.current, text];
+    const now = reachedGoals(mission, said.current);
+    const fresh = mission.goals.filter((_, i) => now[i] && !goalsRef.current[i]);
+    if (!fresh.length) return;
+    goalsRef.current = now;
+    setGoals(now);
+    xpRef.current += fresh.length * XP.missionGoal;
+    reward({ xp: fresh.length * XP.missionGoal });
+    fresh.forEach((g) => notify('ok', `Objectif atteint : ${g.label}`));
+    sfx('win');
+    if (now.every(Boolean) && !missionDone.current) {
+      missionDone.current = true;
+      notify('trophy', `Mission accomplie : ${mission.title} !`, 5000);
+      notifyBadges(reward({ xp: 0, totals: { missions: 1 } }));
+    }
+  };
+
   const handleUserText = async (text: string, audio?: Float32Array) => {
     if (busy.current) return;
     busy.current = true;
@@ -646,11 +799,12 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
     listener.current?.pause();
     setInterim('');
     const uid = turnId++;
-    // Pas d'analyse de prononciation anglaise sur une phrase dite en français.
+    // Pas d’analyse de prononciation anglaise sur une phrase dite en français.
     const analyse = !!audio && getState().settings.pronAnalysis && audio.length > 8000 && !looksFrench(text);
     setTurns((t) => [...t, { id: uid, role: 'user', text, pron: analyse ? 'pending' : undefined }]);
+    if (mission) checkGoals(text);
     if (analyse) {
-      // Analyse en parallèle de la réponse d'Emma : les mots à retravailler se soulignent dès qu'elle est prête.
+      // Analyse en parallèle de la réponse d’Emma : les mots à retravailler se soulignent dès qu’elle est prête.
       void pron.analyze(audio!, text).then((res) => {
         if (alive.current || res) setTurns((t) => t.map((x) => (x.id === uid ? { ...x, pron: res } : x)));
       });
@@ -660,7 +814,7 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
     abortCtl.current = new AbortController();
     try {
       const res = await session.respond(text, (s) => enqueueSpeech(s), abortCtl.current.signal);
-      // La réponse est générée : l'apprenant peut de nouveau parler/écrire (et interrompre Emma).
+      // La réponse est générée : l’apprenant peut de nouveau parler/écrire (et interrompre Emma).
       busy.current = false;
       if (!alive.current) return;
       setTurns((t) => {
@@ -669,11 +823,12 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
         if (lastUser >= 0 && res.correction) copy[lastUser] = { ...copy[lastUser], correction: res.correction };
         return [...copy, { id: turnId++, role: 'tutor', text: res.reply }];
       });
-      // Une traduction (l'apprenant a parlé français) n'est pas une faute.
+      // Une traduction (l’apprenant a parlé français) n’est pas une faute.
       const mistake = !!res.correction && !res.correction.translation;
       setMood(mistake ? 'concerned' : res.correction ? 'neutral' : 'happy');
       userTurns.current++;
-      const gained = 5 + (res.correction ? 0 : 3);
+      // Parler compte, se tromper aussi : même gain, corrigé ou non.
+      const gained = XP.tutorTurn;
       xpRef.current += gained;
       const badges = reward({
         xp: gained,
@@ -711,9 +866,9 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
     setSubtitle(open.spoken[0]);
     open.spoken.forEach((s) => enqueueSpeech(s));
     const g = gen.current;
-    // Mains libres : le micro s'ouvre dès le début (il est en pause tant qu'Emma parle).
+    // Mains libres : le micro s’ouvre dès le début (il est en pause tant qu’Emma parle).
     // (après un chargement interrompu, le service attend un essai manuel : bouton « Réessayer »)
-    // (iPhone + reconnaissance du navigateur : pas d'audio de l'énoncé, inutile de charger ce gros modèle)
+    // (iPhone + reconnaissance du navigateur : pas d’audio de l’énoncé, inutile de charger ce gros modèle)
     if (getState().settings.pronAnalysis && pageCapturesMic()) pron.load();
     // Compréhension des réponses (petit modèle local) : prête avant la première réponse.
     session.warmUp();
@@ -752,10 +907,12 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
     listener.current?.stop();
     listener.current = null;
     tts.stop();
-    const corrections = turns.filter((t) => t.correction).map((t) => t.correction!) ;
+    const corrections = turns.filter((t) => t.correction).map((t) => t.correction!);
     const minutes = Math.max(1, Math.round((Date.now() - startedAt.current) / 60000));
-    reward({ xp: 0, totals: { tutorSeconds: Math.round((Date.now() - startedAt.current) / 1000) } });
+    const seconds = Math.round((Date.now() - startedAt.current) / 1000);
+    reward({ xp: 0, day: { tutorSeconds: seconds }, totals: { tutorSeconds: seconds } });
     if (corrections.length) {
+      // En révision, l’apprenant retrouve sa phrase d’origine et doit la corriger lui-même.
       addSrsCards(
         corrections.map((c) => ({
           id: `p:${c.corrected.toLowerCase().slice(0, 80)}`,
@@ -763,21 +920,26 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
           front: c.corrected,
           back: c.explanation || 'Phrase corrigée par Emma',
           note: `Vous aviez dit : ${c.original}`,
+          prompt: c.original,
+          translation: c.translation,
         })),
       );
     }
     const pronResults = turns.map((t) => t.pron).filter((x): x is PronResult => !!x && x !== 'pending');
-    const flagged = pronResults.flatMap((r) => r.words.filter((w) => w.issues.length));
-    if (flagged.length) {
-      addSrsCards(
-        flagged.slice(0, 20).map((w) => ({
-          id: `pr:${w.word.toLowerCase().replace(/[^a-z']/g, '')}`,
-          kind: 'phrase' as const,
-          front: w.word.replace(/[^A-Za-z']/g, ''),
-          back: w.issues.map((i) => `${i.label} : ${i.tip}`).join(' '),
-          note: `Prononciation attendue /${w.expected}/`,
-        })),
-      );
+    const cards = pronCards(pronResults);
+    if (cards.length) addSrsCards(cards);
+    // Conversation gardée pour la relire (Emma → Historique).
+    if (userTurns.current > 0) {
+      addConversation({
+        id: String(startedAt.current),
+        date: new Date(startedAt.current).toISOString(),
+        topicId: session.topic.id,
+        title: session.topic.title,
+        level: session.level,
+        minutes,
+        turns: turns.map((t) => ({ role: t.role, text: t.text, corrected: t.correction?.corrected, explanation: t.correction?.explanation })),
+        goals: mission ? mission.goals.map((g, i) => ({ label: g.label, done: goalsRef.current[i] })) : undefined,
+      });
     }
     setSummary({ turns: userTurns.current, minutes, corrections, xp: xpRef.current, pron: pronResults });
   };
@@ -791,7 +953,7 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
           <div className="avatar-wrap" style={{ width: 180, margin: '0 auto' }}>
             <Avatar state="idle" mood="happy" />
           </div>
-          <h1>Great job!</h1>
+          <h1>{mission ? (goals.every(Boolean) ? 'Mission accomplie !' : 'Bien joué !') : 'Great job!'}</h1>
           <div className="row" style={{ justifyContent: 'center', gap: 28, margin: '14px 0' }}>
             <div className="stat">
               <IconBadge icon={ICONS.chat} tone="accent" />
@@ -816,14 +978,25 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
             </div>
           </div>
           <div className="row" style={{ justifyContent: 'center' }}>
+            <SessionNext current="emma" />
+          </div>
+          <div className="row mt" style={{ justifyContent: 'center' }}>
             <button className="btn" onClick={onExit}>
-              Nouveau thème
+              {mission ? 'Autre mission' : 'Nouveau thème'}
             </button>
-            <button className="btn primary" onClick={() => navigate('/revisions')}>
+            <button className="btn" onClick={() => navigate('/revisions')}>
               <Icon name="review" size={18} /> Réviser mes corrections
             </button>
           </div>
         </div>
+        {mission && (
+          <>
+            <h2 className="section-title">
+              <Icon name="mission" /> Objectifs de la mission ({goals.filter(Boolean).length}/{goals.length})
+            </h2>
+            <GoalList mission={mission} goals={goals} />
+          </>
+        )}
         <h2 className="section-title">
           <Icon name="recap" /> Bilan correctif
         </h2>
@@ -881,8 +1054,13 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
             {session.level}
           </span>
         </div>
-        <span className="chip primary">
-          <Icon name={llm.ready ? 'ai' : 'quests'} size={14} /> {llm.ready ? 'IA locale' : 'Mode scripté'} · {Math.min(session.qIndex, session.questions.length)}/{session.questions.length}
+        <span className="row" style={{ gap: 6 }}>
+          <span className="chip">
+            Question {Math.max(1, Math.min(session.qIndex, session.questions.length))} sur {session.questions.length}
+          </span>
+          <span className="chip primary" title={llm.ready ? 'Emma répond avec l’IA locale' : 'Emma suit ses questions prévues et corrige par règles'}>
+            <Icon name={llm.ready ? 'ai' : 'quests'} size={14} /> {llm.ready ? 'IA locale' : 'Sans IA'}
+          </span>
         </span>
       </div>
 
@@ -901,18 +1079,19 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
             </div>
           )}
           {state === 'listening' ? (
-            <p className="subtitle" aria-live="polite">
-              {interim ? `« ${interim} »` : <span className="muted">…</span>}
-            </p>
+            // Transcription provisoire : pas d’annonce (elle change sans arrêt).
+            <p className="subtitle">{interim ? `« ${interim} »` : <span className="muted">…</span>}</p>
           ) : (
             settings.subtitles && <p className="subtitle">{subtitle}</p>
           )}
           <div className="controls">
-            <button className="btn icon" onClick={() => replay(false)} aria-label="Répéter" title="Répéter">
+            <button className="ctl" onClick={() => replay(false)} title="Répéter">
               <Icon name="replay" size={20} />
+              <span>Répéter</span>
             </button>
-            <button className="btn icon" onClick={() => replay(true)} aria-label="Répéter lentement" title="Plus lentement">
+            <button className="ctl" onClick={() => replay(true)} title="Répéter plus lentement">
               <Icon name="slow" size={20} />
+              <span>Lentement</span>
             </button>
             <button
               className={`mic-btn${micOn ? ' listening' : ''}`}
@@ -924,21 +1103,22 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
             >
               {micOn ? <Icon name="mic" size={36} /> : <Icon name="micOff" size={36} />}
             </button>
-            <button className="btn icon" onClick={() => setHelp(!help)} aria-pressed={help} aria-label="Aide" title="Aide">
+            <button className="ctl" onClick={() => setHelp(!help)} aria-pressed={help} title="Débuts de réponse et mots utiles">
               <Icon name="tip" size={20} />
+              <span>Aide</span>
             </button>
             <button
-              className="btn icon"
+              className="ctl"
               onClick={() => {
                 gen.current++;
                 tts.stop();
                 speakQueue.current = Promise.resolve();
                 backToListening();
               }}
-              aria-label="Interrompre Emma"
-              title="Interrompre"
+              title="Interrompre Emma et parler"
             >
               <Icon name="hand" size={20} />
+              <span>Interrompre</span>
             </button>
           </div>
           <p className="tiny muted center" style={{ margin: 0 }}>
@@ -948,7 +1128,7 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
           </p>
           {micOn && micState === 'hearing' && (
             <button className="btn sm" onClick={() => listener.current?.flush()}>
-              ⏎ J'ai fini ma phrase
+              <Icon name="enter" size={16} /> J’ai fini ma phrase
             </button>
           )}
           {isIOS() && (
@@ -969,6 +1149,7 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
         </div>
 
         <div className="stack">
+          {mission && <GoalList mission={mission} goals={goals} compact />}
           {help && q && (
             <div className="help-box">
               <strong className="label-icon">
@@ -986,15 +1167,19 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
               )}
             </div>
           )}
-          <div className="chat" aria-live="polite">
+          <div className="chat" aria-live="polite" ref={chatBox}>
             {turns.map((t) => (
               <TurnView key={t.id} t={t} />
             ))}
-            {interim && <div className="bubble user interim">{interim}</div>}
+            {interim && (
+              <div className="bubble user interim" aria-hidden>
+                {interim}
+              </div>
+            )}
             <div ref={chatEnd} />
           </div>
           <form
-            className="row"
+            className="row chat-input"
             style={{ flexWrap: 'nowrap' }}
             onSubmit={(e) => {
               e.preventDefault();
@@ -1032,21 +1217,20 @@ function TurnView({ t }: { t: Turn }) {
   if (t.role === 'tutor')
     return (
       <div className="bubble tutor">
-        <button className="round-btn" style={{ float: 'right', marginLeft: 8, width: 30, height: 30 }} onClick={() => void tts.speak(t.text)} aria-label="Réécouter">
+        <button className="round-btn sm" style={{ float: 'right', marginLeft: 8 }} onClick={() => void tts.speak(t.text)} aria-label="Réécouter">
           <Icon name="speaker" size={16} />
         </button>
         {t.text}
       </div>
     );
   const res = t.pron && t.pron !== 'pending' ? t.pron : null;
-  const flagged = res ? res.words.filter((w) => w.issues.length) : [];
   return (
     <>
       <div className="bubble user">
         {res ? <PronText result={res} /> : t.text}
         {t.pron === 'pending' && <span className="pron-pending"> · analyse de la prononciation…</span>}
       </div>
-      {res && <PronCard result={res} flagged={flagged} />}
+      {res && <PronCard result={res} />}
       {t.correction && <CorrectionCard c={t.correction} />}
     </>
   );
@@ -1096,130 +1280,28 @@ function PronEngineRow() {
   );
 }
 
-/** Texte de l'apprenant avec les mots mal prononcés soulignés. */
-function PronText({ result }: { result: PronResult }) {
+/** Objectifs d’une mission, cochés au fil de la conversation. */
+function GoalList({ mission, goals, compact = false }: { mission: NonNullable<TutorSession['mission']>; goals: boolean[]; compact?: boolean }) {
   return (
-    <>
-      {result.words.map((w, i) => {
-        const sev = w.issues.some((x) => x.severity === 'major') ? 'major' : w.issues.length ? 'minor' : '';
-        return (
-          <span key={i}>
-            {sev ? (
-              <span className={`pron-word ${sev}`} title={w.issues.map((x) => x.label).join(' · ')}>
-                {w.word}
-              </span>
-            ) : (
-              w.word
-            )}{' '}
-          </span>
-        );
-      })}
-    </>
-  );
-}
-
-function PronCard({ result, flagged }: { result: PronResult; flagged: WordAssessment[] }) {
-  const tone = result.score >= 85 ? 'good' : result.score >= 65 ? 'ok' : 'low';
-  return (
-    <div className={`pron-card ${tone}`}>
-      <div className="row between">
-        <strong className="label-icon">
-          <Icon name="voice" size={18} /> Prononciation : {result.score} %
+    <details className={`card goals-card${compact ? ' compact' : ''}`} aria-live="polite" open={!compact || window.matchMedia('(min-width: 1000px)').matches}>
+      <summary className="accordion-trigger">
+        <strong className="small label-icon">
+          <Icon name="mission" size={16} /> Objectifs : {goals.filter(Boolean).length}/{goals.length}
+          {compact && goals.some((g) => !g) && (
+            <span className="tiny muted goal-next"> · {mission.goals[goals.findIndex((g) => !g)].label}</span>
+          )}
         </strong>
-        {!flagged.length && <span className="small label-icon">
-            <Icon name="ok" size={16} /> Rien à signaler
-          </span>}
-      </div>
-      {flagged.map((w, i) => (
-        <PronWordLine key={i} w={w} />
-      ))}
-    </div>
-  );
-}
-
-function cleanWord(w: string) {
-  return w.replace(/[^A-Za-z']/g, '');
-}
-
-function PronWordLine({ w }: { w: WordAssessment }) {
-  return (
-    <div className="pron-line">
-      <button className="round-btn" style={{ width: 30, height: 30 }} onClick={() => void tts.speak(cleanWord(w.word), 0.8)} aria-label={`Écouter ${cleanWord(w.word)}`}>
-        <Icon name="speaker" size={16} />
-      </button>
-      <div style={{ flex: 1 }}>
-        <span className={`pron-word ${w.issues.some((x) => x.severity === 'major') ? 'major' : 'minor'}`}>{cleanWord(w.word)}</span>{' '}
-        <span className="tiny muted">
-          attendu /{w.expected}/ · entendu /{w.heard || '—'}/
-        </span>
-        {w.issues.map((x) => (
-          <div key={x.id} className="small">
-            <strong>{x.label}</strong> — {x.tip}
-          </div>
+        <Icon name="chevronDown" size={16} className="accordion-chevron" />
+      </summary>
+      <ul className="goal-list">
+        {mission.goals.map((g, i) => (
+          <li key={g.id} className={goals[i] ? 'done' : ''}>
+            <Icon name={goals[i] ? 'ok' : 'target'} size={16} /> {g.label}
+            {goals[i] && <span className="sr-only"> (atteint)</span>}
+          </li>
         ))}
-      </div>
-    </div>
-  );
-}
-
-/** Bilan de fin : erreurs de prononciation regroupées par son, avec les mots concernés. */
-function PronRecap({ results }: { results: PronResult[] }) {
-  if (!results.length) {
-    return (
-      <div className="card flat small muted">
-        <Icon name="voice" size={16} className="inline-ico" /> Prononciation : pas d’analyse pour cette conversation (activez « Analyse de prononciation » et répondez à voix haute).
-      </div>
-    );
-  }
-  const avg = Math.round(results.reduce((a, r) => a + r.score, 0) / results.length);
-  const groups = new Map<string, { issue: PronIssue; words: WordAssessment[] }>();
-  for (const r of results)
-    for (const w of r.words)
-      for (const is of w.issues) {
-        const g = groups.get(is.id) ?? { issue: is, words: [] };
-        if (!g.words.some((x) => cleanWord(x.word).toLowerCase() === cleanWord(w.word).toLowerCase())) g.words.push(w);
-        groups.set(is.id, g);
-      }
-  const sorted = [...groups.values()].sort((a, b) => (a.issue.severity === b.issue.severity ? b.words.length - a.words.length : a.issue.severity === 'major' ? -1 : 1));
-  return (
-    <div className="card">
-      <div className="row between">
-        <h3 style={{ margin: 0 }} className="label-icon">
-          <Icon name="voice" /> Prononciation
-        </h3>
-        <span className={`chip ${avg >= 85 ? 'primary' : avg >= 65 ? 'gold' : 'accent'}`}>Score moyen : {avg} %</span>
-      </div>
-      {sorted.length === 0 ? (
-        <p className="small" style={{ marginTop: 8 }}>
-          Aucune erreur marquante : votre prononciation est claire.
-        </p>
-      ) : (
-        <div className="stack mt">
-          {sorted.map((g) => (
-            <div key={g.issue.id} className="pron-group">
-              <div className="row between">
-                <strong>
-                  <span className={`sev-dot ${g.issue.severity}`} aria-label={g.issue.severity === 'major' ? 'important' : 'mineur'} /> {g.issue.label}
-                </strong>
-                <span className="tiny muted">
-                  {g.words.length} mot{g.words.length > 1 ? 's' : ''}
-                </span>
-              </div>
-              <p className="small" style={{ margin: '4px 0' }}>
-                {g.issue.tip}
-              </p>
-              <div className="row" style={{ gap: 6 }}>
-                {g.words.slice(0, 12).map((w, i) => (
-                  <button key={i} className="chip" onClick={() => void tts.speak(cleanWord(w.word), 0.8)} title={`attendu /${w.expected}/ · entendu /${w.heard}/`}>
-                    <Icon name="speaker" size={14} /> {cleanWord(w.word)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+      </ul>
+    </details>
   );
 }
 
@@ -1227,6 +1309,7 @@ function PronRecap({ results }: { results: PronResult[] }) {
 function CorrectionCard({ c }: { c: Correction }) {
   const [tryState, setTryState] = useState<'idle' | 'listening' | 'done'>('idle');
   const [score, setScore] = useState<number | null>(null);
+  const rewarded = useRef(false);
   const diff = wordDiff(c.original, c.corrected);
   const retry = async () => {
     setTryState('listening');
@@ -1236,7 +1319,11 @@ function CorrectionCard({ c }: { c: Correction }) {
       setScore(s);
       if (s >= 0.8) {
         sfx('win');
-        reward({ xp: 3, day: { speakOk: 1 }, totals: { speakOk: 1 } });
+        // XP une seule fois par correction (redire plusieurs fois ne rapporte plus).
+        if (!rewarded.current) {
+          rewarded.current = true;
+          reward({ xp: XP.tutorRetry, day: { speakOk: 1 }, totals: { speakOk: 1 } });
+        }
       }
     } catch {
       setScore(0);

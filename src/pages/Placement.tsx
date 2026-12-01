@@ -13,6 +13,7 @@ import {
   type CatState,
 } from '../lib/placement';
 import { claimQuests, dayKey, reward, savePlacement, setLevel, type PlacementResult } from '../lib/store';
+import { XP } from '../lib/xp';
 import { say } from '../lib/tts';
 import { celebrate, LevelBadge, navigate, notifyBadges, ProgressBar, sfx, useKey } from '../components/ui';
 import { UNITS_BY_LEVEL } from '../data/lessons';
@@ -89,7 +90,7 @@ export default function Placement() {
       total: st.answers.length,
     };
     savePlacement(r);
-    const badges = reward({ xp: 30 });
+    const badges = reward({ xp: XP.placement });
     claimQuests();
     notifyBadges(badges);
     setResult(r);
@@ -102,7 +103,10 @@ export default function Placement() {
     (e) => {
       if (phase !== 'test' || !q) return;
       if (/^[1-4]$/.test(e.key)) setChoice(Number(e.key) - 1);
-      if (e.key === 'Enter' && choice != null) answer();
+      if (e.key === 'Enter' && choice != null) {
+        e.preventDefault();
+        answer();
+      }
     },
     [phase, q, choice, cat, revealed],
   );
@@ -120,9 +124,9 @@ export default function Placement() {
           <p>20 questions adaptatives · environ 6 minutes · grammaire, vocabulaire, lecture et écoute.</p>
         </div>
         <div className="card">
-          <h2>Comment évaluez-vous votre anglais aujourd'hui ?</h2>
+          <h2>Comment évaluez-vous votre anglais aujourd’hui ?</h2>
           <p className="muted small">
-            Cela nous permet de choisir la première question. Le test s'adapte ensuite à vos réponses : il devient plus difficile quand
+            Cela nous permet de choisir la première question. Le test s’adapte ensuite à vos réponses : il devient plus difficile quand
             vous réussissez, plus simple sinon.
           </p>
           <div className="options">
@@ -144,9 +148,9 @@ export default function Placement() {
             <Icon name="tip" /> Conseils
           </h3>
           <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
-            <li>Répondez sans dictionnaire : le but est de trouver le bon niveau de départ, pas d'avoir 20/20.</li>
+            <li>Répondez sans dictionnaire : le but est de trouver le bon niveau de départ, pas d’avoir 20/20.</li>
             <li>Si vous ne savez pas, cliquez sur « Je ne sais pas » plutôt que de deviner : le résultat sera plus juste.</li>
-            <li>Activez le son pour les questions d'écoute.</li>
+            <li>Activez le son pour les questions d’écoute.</li>
           </ul>
         </div>
       </div>
@@ -202,7 +206,7 @@ export default function Placement() {
             >
               <Icon name="speaker" size={40} />
             </button>
-            <span className="small muted">{3 - plays} écoute(s) restante(s)</span>
+            <span className="small muted">{3 - plays > 1 ? `${3 - plays} écoutes restantes` : 3 - plays === 1 ? 'Une écoute restante' : 'Plus d’écoute'}</span>
           </div>
         )}
         <p className="ex-prompt">{q.prompt}</p>
@@ -269,8 +273,8 @@ export function PlacementResultView({ r }: { r: PlacementResult }) {
               <div key={l} data-lv={l} style={{ flex: 1, height: 14, background: 'var(--lv)', opacity: l === r.level ? 1 : 0.35, borderRadius: 6 }} />
             ))}
           </div>
-          <div style={{ position: 'absolute', top: 0, left: `calc(${markerPct}% - 10px)`, fontSize: 18 }} aria-hidden>
-            ▼
+          <div style={{ position: 'absolute', top: 0, left: `calc(${markerPct}% - 10px)` }} aria-hidden>
+            <Icon name="pin" size={20} />
           </div>
           <div className="row" style={{ gap: 4, flexWrap: 'nowrap', marginTop: 6 }}>
             {LEVELS.map((l) => (
@@ -313,7 +317,7 @@ export function PlacementResultView({ r }: { r: PlacementResult }) {
               ))}
           </div>
           <p className="tiny muted" style={{ marginTop: 10 }}>
-            Les questions étant adaptées à votre niveau, un score d'environ 60 % est normal : c'est le signe que le test a trouvé votre
+            Les questions étant adaptées à votre niveau, un score d’environ 60 % est normal : c’est le signe que le test a trouvé votre
             zone de progression.
           </p>
         </div>
@@ -324,7 +328,7 @@ export function PlacementResultView({ r }: { r: PlacementResult }) {
           <Icon name="test" /> Prochaine étape
         </h3>
         <p className="small muted">
-          Votre parcours {r.level} commence par l'unité « {firstUnit.title} ». Vous pouvez aussi pratiquer l'oral avec Emma, votre prof
+          Votre parcours {r.level} commence par l’unité « {firstUnit.title} ». Vous pouvez aussi pratiquer l’oral avec Emma, votre prof
           vocale.
         </p>
         <div className="row">

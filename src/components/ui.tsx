@@ -1,8 +1,8 @@
-/* Petits composants et utilitaires d'interface partagés. */
+/* Petits composants et utilitaires d’interface partagés. */
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Level } from '../types';
 import { getState, updateSettings, useAppState, type Badge } from '../lib/store';
-import { tts } from '../lib/tts';
+import { sharedOutput } from '../lib/audioOut';
 import { captureActive, debugFlag, isIOS } from '../lib/device';
 import { journal } from '../lib/journal';
 import Icon, { badgeIcon, type IconName } from './Icon';
@@ -28,6 +28,36 @@ export function navigate(path: string) {
   if (currentHash() === path) return;
   window.location.hash = path;
   window.scrollTo({ top: 0 });
+}
+
+/* ------------------------------ Plein écran ------------------------------ */
+
+// Pages en plein écran sur mobile (sans barre d’onglets ni en-tête) : leçon, test, et, pendant
+// qu’elles se déroulent, une séance de révisions ou une conversation avec Emma.
+let immersiveCount = 0;
+const immersiveListeners = new Set<() => void>();
+
+/** Tant que `active` est vrai, l’appli passe en plein écran. */
+export function useImmersive(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    immersiveCount++;
+    immersiveListeners.forEach((l) => l());
+    return () => {
+      immersiveCount--;
+      immersiveListeners.forEach((l) => l());
+    };
+  }, [active]);
+}
+
+export function useImmersiveRequested(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      immersiveListeners.add(cb);
+      return () => immersiveListeners.delete(cb);
+    },
+    () => immersiveCount > 0,
+  );
 }
 
 /* ------------------------------ Toasts ------------------------------ */
@@ -96,16 +126,16 @@ export function Confetti() {
       confettiListener = null;
     };
   }, []);
-  const [pieces, setPieces] = useState<{ left: number; delay: number; dur: number; color: string; rot: number }[]>([]);
+  // Teinte de chaque confetti : classe c0 à c3, couleurs des jetons du thème (styles.css).
+  const [pieces, setPieces] = useState<{ left: number; delay: number; dur: number; tone: number; rot: number }[]>([]);
   useEffect(() => {
     if (!key) return;
-    const colors = ['#0E7C74', '#36C2B4', '#F5B83D', '#3C6FD6'];
     setPieces(
       Array.from({ length: 36 }, () => ({
         left: Math.random() * 100,
         delay: Math.random() * 0.4,
         dur: 1.6 + Math.random() * 1.4,
-        color: colors[Math.floor(Math.random() * colors.length)],
+        tone: Math.floor(Math.random() * 4),
         rot: Math.random() * 360,
       })),
     );
@@ -118,9 +148,9 @@ export function Confetti() {
       {pieces.map((p, i) => (
         <i
           key={i}
+          className={`c${p.tone}`}
           style={{
             left: `${p.left}%`,
-            background: p.color,
             animationDuration: `${p.dur}s`,
             animationDelay: `${p.delay}s`,
             transform: `rotate(${p.rot}deg)`,
@@ -180,14 +210,15 @@ export function sfx(kind: 'ok' | 'ko' | 'win' | 'tick' | 'pop') {
   try {
     // iPhone : les effets passent par le lecteur audio de la voix. Un 2e lecteur, créé à la première
     // réponse juste quand le micro se referme et que la session audio change, est un suspect du
-    // plantage de l'onglet ; iOS limite de toute façon le nombre de lecteurs.
+    // plantage de l’onglet ; iOS limite de toute façon le nombre de lecteurs.
     const shared = isIOS() && !debugFlag('separateSfx');
-    // iPhone, micro ouvert : le lecteur est en pause pendant l'écoute, et le micro entendrait l'effet.
+    // iPhone, micro ouvert : le lecteur est en pause pendant l’écoute, et le micro entendrait l’effet.
     if (shared && captureActive()) {
       journal(`effet sonore « ${kind} » sauté (micro ouvert)`);
       return;
     }
-    const ctx = shared ? tts.outputContext() : (sfxCtx ??= new AudioContext());
+    // (le moteur de voix est toujours chargé par les pages qui jouent des effets)
+    const ctx = shared ? sharedOutput() : (sfxCtx ??= new AudioContext());
     if (!ctx) return;
     if (isIOS()) journal(`effet sonore « ${kind} » (${shared ? 'lecteur de la voix' : 'lecteur séparé'})`);
     const notes: Record<typeof kind, [number, number][]> = {
@@ -279,15 +310,21 @@ export function ProgressBar({ value, label, gold = false, thin = false }: { valu
   );
 }
 
-export function Ring({ value, children, label }: { value: number; children: ReactNode; label: string }) {
+export function Ring({ value, children, label, small = false }: { value: number; children: ReactNode; label: string; small?: boolean }) {
   return (
-    <div className="ring" style={{ ['--p' as string]: Math.round(Math.min(1, value) * 100) }} role="img" aria-label={label}>
+    <div
+      className={`ring${small ? ' sm' : ''}`}
+      style={{ ['--p' as string]: Math.round(Math.min(1, value) * 100) }}
+      role={label ? 'img' : undefined}
+      aria-label={label || undefined}
+      aria-hidden={label ? undefined : true}
+    >
       <div>{children}</div>
     </div>
   );
 }
 
-/** S'abonne à un service (tts, llm, whisper) exposant subscribe() et un statut. */
+/** S’abonne à un service (tts, llm, whisper) exposant subscribe() et un statut. */
 export function useService<T>(svc: { subscribe(l: () => void): () => void }, read: () => T): T {
   const [v, setV] = useState(read);
   useEffect(() => {
@@ -301,12 +338,24 @@ export function useService<T>(svc: { subscribe(l: () => void): () => void }, rea
   return v;
 }
 
+/**
+ * Réponse déjà choisie (bouton `.option` enfoncé) : Entrée valide au lieu de la re-cliquer. Sinon,
+ * après un clic sur une réponse, le focus restait sur le bouton et « Entrée pour valider » ne faisait rien.
+ */
+function isChosenOption(el: HTMLElement | null, key: string): boolean {
+  return key === 'Enter' && !!el?.classList.contains('option') && el.getAttribute('aria-pressed') === 'true';
+}
+
 export function useKey(handler: (e: KeyboardEvent) => void, deps: unknown[]) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return; // le bouton gère son propre clic
+      if (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) {
+        if (!isChosenOption(target, e.key)) return; // le bouton gère son propre clic
+        e.preventDefault();
+      }
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
         if (e.key !== 'Enter') return;
       }

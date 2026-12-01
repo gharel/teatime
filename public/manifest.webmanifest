@@ -1,11 +1,23 @@
 {
+  "id": "./",
   "name": "Tea Time English",
   "short_name": "Tea Time",
   "description": "L'anglais pour francophones, avec une prof vocale IA locale et gratuite.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#1b7546",
   "lang": "fr",
-  "icons": [{ "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "icons": [
+    { "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Séance du jour", "short_name": "Séance", "url": "./#/", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
+    { "name": "Réviser mes cartes", "short_name": "Réviser", "url": "./#/revisions/seance", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
+    { "name": "Parler avec Emma", "short_name": "Emma", "url": "./#/emma", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] }
+  ]
 }

@@ -1,6 +1,7 @@
-/* Page « Méthode » : rend le document d'analyse (docs/ANALYSE.md) avec un mini moteur Markdown. */
+/* Page « Méthode » : rend le document d’analyse (docs/ANALYSE.md) avec un mini moteur Markdown. */
 import { useMemo, type ReactNode } from 'react';
 import analyse from '../../docs/ANALYSE.md?raw';
+import Icon, { ICONS, IconBadge, type IconName } from '../components/Icon';
 
 function inline(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
@@ -112,12 +113,50 @@ export function Markdown({ src }: { src: string }) {
   return <div className="md">{blocks}</div>;
 }
 
+/** Ce qu’il faut retenir pour bien apprendre avec Tea Time (le document complet suit, replié). */
+const TIPS: { icon: IconName; title: string; text: string }[] = [
+  { icon: 'session', title: 'Un peu chaque jour', text: 'Dix minutes par jour valent mieux qu’une heure le dimanche : la séance du jour enchaîne révisions, leçon et conversation.' },
+  { icon: 'chat', title: 'Parlez, même imparfaitement', text: 'Produire des phrases fait progresser autant que les comprendre. Emma reformule vos erreurs sans jamais vous pénaliser.' },
+  { icon: 'review', title: 'Cherchez avant de regarder', text: 'En révision, essayez de retrouver le mot ou la phrase avant de voir la réponse : c’est cet effort qui ancre la mémoire.' },
+  { icon: 'warn', title: 'Visez les pièges du français', text: 'Present perfect, « depuis », faux amis, le son TH : chaque leçon nomme le piège typique des francophones.' },
+  { icon: 'progress', title: 'Regardez ce que vous savez faire', text: 'Les objectifs « Je peux… » de « Mes progrès » montrent vos acquis concrets, niveau par niveau.' },
+];
+
 export default function Method() {
   return (
     <div className="narrow">
-      <div className="card">
-        <Markdown src={analyse} />
+      <div className="page-head">
+        <h1 className="title-icon">
+          <IconBadge icon={ICONS.method} />
+          La méthode
+        </h1>
+        <p>Ce que dit la recherche sur l’apprentissage des langues, en cinq conseils.</p>
       </div>
+      <div className="stack">
+        {TIPS.map((t) => (
+          <div key={t.title} className="card flat feature-row">
+            <IconBadge icon={ICONS[t.icon]} size={22} />
+            <div>
+              <strong>{t.title}</strong>
+              <p className="small muted" style={{ margin: '2px 0 0' }}>
+                {t.text}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <h2 className="section-title">Pour aller plus loin</h2>
+      <details className="card">
+        <summary className="accordion-trigger">
+          <span className="small">
+            <strong>Benchmark et analyse pédagogique</strong> : applications de référence, méthodes papier, recherche, choix de conception
+          </span>
+          <Icon name="chevronDown" size={16} className="accordion-chevron" />
+        </summary>
+        <div className="mt">
+          <Markdown src={analyse} />
+        </div>
+      </details>
     </div>
   );
 }
