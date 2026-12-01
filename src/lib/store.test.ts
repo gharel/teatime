@@ -86,7 +86,9 @@ describe('effacement par rubrique', () => {
     expect(s.days).toEqual({});
     expect(s.streak).toEqual({ current: 0, best: 0, lastDay: null, freezes: 1 });
     expect(s.badges).toEqual({});
-    expect(s.settings).toEqual(store.DEFAULT_SETTINGS);
+    // Réglages par défaut, sauf le thème : commun aux applis perso, il est gardé.
+    expect(s.settings).toEqual({ ...store.DEFAULT_SETTINGS, theme: 'dark' });
+    expect(mem.get(store.THEME_KEY)).toBe('"dark"');
     expect(s.profile.name).toBe('Tom');
   });
 
@@ -94,5 +96,38 @@ describe('effacement par rubrique', () => {
     const before = store.getState();
     store.resetSections([]);
     expect(store.getState()).toBe(before);
+  });
+});
+
+describe('thème commun aux applis perso', () => {
+  it('rangé dans skazy-outils:theme et non dans les données de Tea Time', async () => {
+    store.updateSettings({ theme: 'light' });
+    expect(mem.get(store.THEME_KEY)).toBe('"light"');
+    store.updateSettings({ theme: 'auto' });
+    expect(mem.has(store.THEME_KEY)).toBe(false);
+    store.updateSettings({ theme: 'dark' });
+    await new Promise((r) => setTimeout(r, 200)); // enregistrement différé
+    const saved = JSON.parse(mem.get('teatime-english:v1')!);
+    expect(saved.settings.theme).toBeUndefined();
+    expect(saved.settings.speechRate).toBeDefined();
+  });
+
+  it('ancienne version : le thème de settings.theme est recopié sans perte', async () => {
+    mem.clear();
+    mem.set('teatime-english:v1', JSON.stringify({ version: 1, settings: { theme: 'dark', speechRate: 0.9 } }));
+    vi.resetModules();
+    const fresh = await import('./store');
+    expect(fresh.getState().settings).toMatchObject({ theme: 'dark', speechRate: 0.9 });
+    expect(mem.get(fresh.THEME_KEY)).toBe('"dark"');
+  });
+
+  it('la clé commune l’emporte sur l’ancien réglage', async () => {
+    mem.clear();
+    mem.set('skazy-outils:theme', '"light"');
+    mem.set('teatime-english:v1', JSON.stringify({ version: 1, settings: { theme: 'dark' } }));
+    vi.resetModules();
+    const fresh = await import('./store');
+    expect(fresh.getState().settings.theme).toBe('light');
+    expect(mem.get('skazy-outils:theme')).toBe('"light"');
   });
 });

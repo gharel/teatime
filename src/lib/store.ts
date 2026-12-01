@@ -110,6 +110,49 @@ export interface AppState {
 
 const KEY = 'teatime-english:v1';
 
+/**
+ * Thème commun aux applis perso : "light", "dark" (en JSON) ou clé absente pour suivre le système.
+ * Il est rangé hors de KEY : choisi dans une appli, il vaut pour les autres. Effacer les données de
+ * Tea Time (une rubrique ou tout) ne le touche donc pas.
+ */
+export const THEME_KEY = 'skazy-outils:theme';
+type Theme = Settings['theme'];
+
+/** Thème commun enregistré, ou undefined si la clé est absente (thème du système). */
+function readSharedTheme(): Theme | undefined {
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    if (raw == null) return undefined;
+    const t = JSON.parse(raw);
+    return t === 'light' || t === 'dark' ? t : 'auto';
+  } catch {
+    return undefined;
+  }
+}
+
+function writeSharedTheme(theme: Theme) {
+  try {
+    if (theme === 'light' || theme === 'dark') localStorage.setItem(THEME_KEY, JSON.stringify(theme));
+    else localStorage.removeItem(THEME_KEY);
+  } catch {
+    /* stockage interdit : le thème vaut pour cette visite */
+  }
+}
+
+/**
+ * Thème au chargement. Ancienne version : le thème était dans settings.theme de KEY. S'il était
+ * clair ou sombre et que la clé commune n'existe pas encore, il y est recopié (aucune perte).
+ */
+function loadTheme(legacy: unknown): Theme {
+  const shared = readSharedTheme();
+  if (shared !== undefined) return shared;
+  if (legacy === 'light' || legacy === 'dark') {
+    writeSharedTheme(legacy);
+    return legacy;
+  }
+  return 'auto';
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   ttsEngine: 'kokoro',
   kokoroVoice: 'af_heart',
@@ -183,16 +226,16 @@ function migrateSettings(st: Settings): Settings {
 function load(): AppState {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return initialState();
-    const parsed = JSON.parse(raw) as Partial<AppState>;
     const base = initialState();
+    if (!raw) return { ...base, settings: { ...base.settings, theme: loadTheme(undefined) } };
+    const parsed = JSON.parse(raw) as Partial<AppState>;
     return {
       ...base,
       ...parsed,
       profile: { ...base.profile, ...parsed.profile },
       streak: { ...base.streak, ...parsed.streak },
       totals: { ...base.totals, ...parsed.totals },
-      settings: migrateSettings({ ...base.settings, ...parsed.settings }),
+      settings: { ...migrateSettings({ ...base.settings, ...parsed.settings }), theme: loadTheme(parsed.settings?.theme) },
     } as AppState;
   } catch {
     return initialState();
@@ -207,7 +250,9 @@ function persist() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      // Le thème est dans la clé commune (THEME_KEY), pas dans les données de Tea Time.
+      const { theme: _theme, ...settings } = state.settings;
+      localStorage.setItem(KEY, JSON.stringify({ ...state, settings }));
     } catch {
       /* quota / navigation privée : on continue en mémoire */
     }
@@ -219,9 +264,27 @@ export function getState(): AppState {
 }
 
 export function setState(updater: (s: AppState) => AppState) {
+  const before = state.settings.theme;
   state = updater(state);
+  if (state.settings.theme !== before) writeSharedTheme(state.settings.theme);
   persist();
   listeners.forEach((l) => l());
+}
+
+/** Thème changé dans une autre appli ou un autre onglet (ou page restaurée) : on le suit. */
+function syncSharedTheme() {
+  const theme = readSharedTheme() ?? 'auto';
+  if (theme === state.settings.theme) return;
+  state = { ...state, settings: { ...state.settings, theme } };
+  listeners.forEach((l) => l());
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === THEME_KEY || e.key === null) syncSharedTheme();
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) syncSharedTheme();
+  });
 }
 
 export function subscribe(l: () => void) {
@@ -238,7 +301,10 @@ export function updateSettings(patch: Partial<Settings>) {
 }
 
 export function resetAll() {
+  // Le thème, commun aux applis perso, est gardé.
+  const theme = state.settings.theme;
   state = initialState();
+  state.settings.theme = theme;
   try {
     localStorage.removeItem(KEY);
   } catch {
@@ -289,7 +355,8 @@ export function resetSections(sections: readonly DataSection[]) {
     }
     if (has('rewards')) Object.assign(s, { xp: 0, days: {}, streak: base.streak, badges: {}, questsClaimed: {} });
     if (has('profile')) s.profile = base.profile;
-    if (has('settings')) s.settings = base.settings;
+    // Le thème, commun aux applis perso, est gardé.
+    if (has('settings')) s.settings = { ...base.settings, theme: s0.settings.theme };
     s.badges = Object.fromEntries(Object.entries(s.badges).filter(([id]) => BADGES.find((b) => b.id === id)?.test(s) ?? true));
     return s;
   });
@@ -302,7 +369,11 @@ export function exportData(): string {
 export function importData(json: string) {
   const parsed = JSON.parse(json) as AppState;
   if (parsed?.version !== 1) throw new Error('Fichier non reconnu');
-  state = { ...initialState(), ...parsed };
+  const base = initialState();
+  const imported = parsed.settings?.theme;
+  const theme = imported === 'auto' || imported === 'light' || imported === 'dark' ? imported : state.settings.theme;
+  state = { ...base, ...parsed, settings: { ...base.settings, ...parsed.settings, theme } };
+  writeSharedTheme(theme);
   persist();
   listeners.forEach((l) => l());
 }

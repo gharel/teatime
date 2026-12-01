@@ -158,7 +158,10 @@
       // color-scheme suit le thème : « only light » interdit au mode sombre forcé des navigateurs
       // (Brave, Chrome Android « assombrir les sites ») d'inverser le thème clair.
       try {
-        var t = (JSON.parse(localStorage.getItem('teatime-english:v1') || '{}').settings || {}).theme;
+        // Thème commun aux applis perso ; à défaut, celui des anciennes versions (recopié par l'appli).
+        var t = JSON.parse(localStorage.getItem('skazy-outils:theme') || 'null');
+        if (localStorage.getItem('skazy-outils:theme') == null)
+          t = (JSON.parse(localStorage.getItem('teatime-english:v1') || '{}').settings || {}).theme;
         if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
         document.getElementById('meta-color-scheme').setAttribute('content', t === 'light' ? 'only light' : t === 'dark' ? 'dark' : 'light dark');
       } catch (e) {}

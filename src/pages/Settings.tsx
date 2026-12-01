@@ -378,7 +378,7 @@ const DATA_SECTIONS: { id: DataSection; label: string; detail: (s: AppState) => 
   {
     id: 'settings',
     label: 'Réglages',
-    detail: () => 'Voix, micro, IA et thème reviennent aux valeurs par défaut',
+    detail: () => 'Voix, micro et IA reviennent aux valeurs par défaut (le thème, commun à vos applis, est gardé)',
   },
 ];
 
