@@ -1457,7 +1457,7 @@ details[open] > .accordion-trigger .accordion-chevron {
   position: absolute;
   inset: -6px;
   border-radius: 34px;
-  border: 4px solid var(--corail);
+  border: 4px solid var(--primary);
   animation: pulse-ring 1.6s infinite;
   pointer-events: none;
 }
