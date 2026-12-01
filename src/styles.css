@@ -1100,10 +1100,6 @@ details[open] > .accordion-trigger .accordion-chevron {
 .badge-tile .ico {
   font-size: 2rem;
 }
-.badge-tile.locked {
-  opacity: 0.45;
-  filter: grayscale(1);
-}
 .badge-tile .t {
   font-weight: 600;
   font-size: 0.85rem;
@@ -2028,10 +2024,6 @@ strong.label-icon,
   margin: 0 auto 6px;
 }
 /* Badge pas encore gagné : icône estompée, texte lisible (l'opacité sur tout le bloc cassait le contraste) */
-.badge-tile.locked {
-  filter: none;
-  opacity: 1;
-}
 .badge-tile.locked .icon-badge {
   opacity: 0.45;
   filter: grayscale(1);
