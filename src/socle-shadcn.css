@@ -352,7 +352,7 @@ body {
 .ui-textarea:focus-visible {
   outline: none;
   border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 35%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 .ui-input[aria-invalid='true'],
 .ui-select[aria-invalid='true'],
@@ -367,11 +367,11 @@ body {
   cursor: not-allowed;
 }
 :root[data-theme='dark'] :is(.ui-input, .ui-select, .ui-textarea) {
-  background: color-mix(in oklab, var(--input) 30%, transparent);
+  background-color: color-mix(in oklab, var(--input) 30%, transparent);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) :is(.ui-input, .ui-select, .ui-textarea) {
-    background: color-mix(in oklab, var(--input) 30%, transparent);
+    background-color: color-mix(in oklab, var(--input) 30%, transparent);
   }
 }
 .ui-select {
