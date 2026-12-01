@@ -496,6 +496,17 @@ svg {
   font-size: 0.75rem;
   font-weight: 500;
 }
+/* Pastilles des jeux (chrono, score) : un cran plus grandes */
+.chip.hud {
+  font-size: 1.1rem;
+  padding: 2px 12px;
+}
+/* Niveau CECRL en pastille (en-tête d'Emma), teinte du niveau comme les badges */
+.chip.lv {
+  font-weight: 600;
+  color: color-mix(in oklab, var(--lv) 55%, var(--foreground));
+  background: color-mix(in oklab, var(--lv) 14%, var(--card));
+}
 .chip.primary {
   background: var(--primary-soft);
   color: var(--primary-strong);
@@ -1729,8 +1740,8 @@ select.input {
     gap: 8px;
   }
   .controls .btn.icon {
-    width: 42px;
-    min-height: 42px;
+    width: 44px;
+    min-height: 44px;
   }
   .mic-btn {
     width: 84px;

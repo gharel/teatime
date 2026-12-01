@@ -35,7 +35,7 @@ import { crashOnStartup, setActivity, traceTime } from '../lib/recover';
 import { eventsBeforeCrash, journal, journalTime } from '../lib/journal';
 import { CopyDiagnosticsButton, CopyJournalButton } from '../components/Diagnostics';
 import { addSrsCards, claimQuests, getState, reward, updateSettings, useAppState, type LlmProvider } from '../lib/store';
-import { LevelBadge, navigate, notify, notifyBadges, Rich, sfx, useService } from '../components/ui';
+import { navigate, notify, notifyBadges, Rich, sfx, useService } from '../components/ui';
 import Icon, { ICONS, IconBadge, topicIcon } from '../components/Icon';
 
 interface Turn {
@@ -877,7 +877,9 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
             })()}{' '}
             {session.topic.title}
           </span>
-          <LevelBadge level={session.level} />
+          <span className="chip lv" data-lv={session.level} aria-label={`Niveau ${session.level}`}>
+            {session.level}
+          </span>
         </div>
         <span className="chip primary">
           <Icon name={llm.ready ? 'ai' : 'quests'} size={14} /> {llm.ready ? 'IA locale' : 'Mode scripté'} · {Math.min(session.qIndex, session.questions.length)}/{session.questions.length}

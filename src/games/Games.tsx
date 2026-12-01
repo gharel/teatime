@@ -125,7 +125,7 @@ function Hud({ left, score, combo, label = 'pts' }: { left?: number; score: numb
   return (
     <div className="row between mb">
       {left != null ? (
-        <span className="chip" style={{ fontSize: '1.1rem', color: left <= 10 ? 'var(--danger)' : undefined }} aria-live="off">
+        <span className="chip hud" style={{ color: left <= 10 ? 'var(--danger)' : undefined }} aria-live="off">
           <Icon name="hourglass" size={16} /> {left}s
         </span>
       ) : (
@@ -136,7 +136,7 @@ function Hud({ left, score, combo, label = 'pts' }: { left?: number; score: numb
           <Icon name="flame" size={18} /> x{combo >= 5 ? 2 : 1} · {combo}
         </span>
       )}
-      <span className="chip gold" style={{ fontSize: '1.1rem' }}>
+      <span className="chip hud gold">
         <Icon name="star" size={16} style={{ fill: 'currentColor' }} /> {score} {label}
       </span>
     </div>
@@ -1022,11 +1022,11 @@ export function MemoryMots() {
   return (
     <div className="narrow">
       <div className="row between mb">
-        <span className="chip">
+        <span className="chip hud" aria-live="off">
           <Icon name="hourglass" size={16} /> {elapsed}s
         </span>
-        <span className="chip">
-          {found.size}/{PAIRS} paires · {moves} coup{moves > 1 ? 's' : ''}
+        <span className="chip hud gold">
+          <Icon name="star" size={16} style={{ fill: 'currentColor' }} /> {found.size}/{PAIRS} paires · {moves} coup{moves > 1 ? 's' : ''}
         </span>
       </div>
       <div className="memory-grid" role="grid" aria-label="Cartes du Memory">
