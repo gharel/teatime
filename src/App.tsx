@@ -157,7 +157,17 @@ export default function App() {
 
   return (
     <div className={`app${immersive ? ' immersive' : ''}`}>
-      <a className="skip-link" href="#main">
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(e) => {
+          // Le routeur lit le hash : « #main » afficherait l'accueil. On place seulement le focus.
+          e.preventDefault();
+          const main = document.getElementById('main');
+          main?.focus();
+          main?.scrollIntoView();
+        }}
+      >
         Aller au contenu
       </a>
       <nav className="sidebar" aria-label="Navigation principale">
