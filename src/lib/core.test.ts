@@ -134,6 +134,14 @@ describe('contenus', () => {
       }
     }
   });
+  it('chaque unité a au moins 14 mots (sans doublon) et 2 exercices de prononciation', () => {
+    for (const u of ALL_UNITS) {
+      expect(u.vocab.length).toBeGreaterThanOrEqual(14);
+      const mots = u.vocab.map((v) => v.en.toLowerCase());
+      expect(new Set(mots).size).toBe(mots.length);
+      expect(u.exercises.filter((e) => e.type === 'speak').length).toBeGreaterThanOrEqual(2);
+    }
+  });
   it('10 thèmes de conversation × 3 niveaux', () => {
     expect(TOPICS).toHaveLength(10);
     for (const t of TOPICS) for (const b of ['A', 'B', 'C'] as const) expect(t.questions[b].length).toBeGreaterThanOrEqual(6);

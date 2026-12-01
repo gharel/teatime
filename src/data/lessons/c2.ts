@@ -35,6 +35,10 @@ export const C2_UNITS: Unit[] = [
       { en: "to downplay", fr: "minimiser", example: "The company tried to downplay the seriousness of the problem.", ipa: "/ˌdaʊnˈpleɪ/" },
       { en: "assertive", fr: "affirmé, assuré", example: "She is assertive without being aggressive.", ipa: "/əˈsɜːtɪv/" },
       { en: "courteous", fr: "courtois", example: "The staff were courteous and helpful.", ipa: "/ˈkɜːtiəs/" },
+      { en: "euphemism", fr: "euphémisme", example: "Passed away is a common euphemism for died.", ipa: "/ˈjuːfəmɪzəm/" },
+      { en: "diplomatic", fr: "diplomate, plein de tact", example: "She gave a very diplomatic answer.", ipa: "/ˌdɪpləˈmætɪk/" },
+      { en: "to tone down", fr: "atténuer, adoucir", example: "Please tone down the language in this email.", ipa: "/təʊn daʊn/" },
+      { en: "wording", fr: "formulation", example: "The wording of the clause is ambiguous.", ipa: "/ˈwɜːdɪŋ/" },
     ],
     exercises: [
       {
@@ -106,6 +110,15 @@ export const C2_UNITS: Unit[] = [
         translation: "Il semblerait que les chiffres aient été surestimés.",
         answer: "It would appear that the figures have been overestimated",
         explanation: "It would appear that + proposition : hedging formel, ici avec un present perfect passif.",
+      },
+      {
+        id: "c2-u1-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "Perhaps we could tone down the wording a little, if you agree.",
+        translation: "Nous pourrions peut-être atténuer un peu la formulation, si vous êtes d’accord.",
+        focus: "Le /w/ et le /ɜː/ de wording",
+        explanation: "Dans wording, /w/ puis /ɜː/ : lèvres arrondies, voyelle longue et centrale, sans r grasseyé. L’accent porte sur la première syllabe.",
       },
       {
         id: "c2-u1-e08",
@@ -200,6 +213,10 @@ export const C2_UNITS: Unit[] = [
       { en: "but for", fr: "sans, n'eût été", example: "But for your help, we would have failed." },
       { en: "mandatory", fr: "obligatoire", example: "Attendance at the training is mandatory.", ipa: "/ˈmændətəri/" },
       { en: "otherwise", fr: "sinon, autrement", example: "Please confirm today; otherwise, we will give your seat away.", ipa: "/ˈʌðəwaɪz/" },
+      { en: "imperative", fr: "impératif, essentiel", example: "It is imperative that he be informed.", ipa: "/ɪmˈperətɪv/" },
+      { en: "to require", fr: "exiger", example: "The law requires that everyone be insured.", ipa: "/rɪˈkwaɪə/" },
+      { en: "to request", fr: "demander (officiellement)", example: "She requested that the meeting be postponed.", ipa: "/rɪˈkwest/" },
+      { en: "as though", fr: "comme si", example: "He talks as though he were the boss.", ipa: "/æz ðəʊ/" },
     ],
     exercises: [
       {
@@ -262,6 +279,15 @@ export const C2_UNITS: Unit[] = [
         answer: "Had we known about the strike we would have flown earlier",
         alternatives: ["We would have flown earlier had we known about the strike"],
         explanation: "Had we known = If we had known (inversion). Le résultat est au conditionnel passé.",
+      },
+      {
+        id: "c2-u2-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "It is imperative that she submit the form before Friday.",
+        translation: "Il est impératif qu’elle remette le formulaire avant vendredi.",
+        focus: "L’accent de mot et les voyelles réduites (imperative)",
+        explanation: "Imperative s’accentue sur PER : im-PER-a-tive. Les syllabes suivantes sont réduites à /ə/ et /ɪv/, très courtes.",
       },
       {
         id: "c2-u2-e08",
@@ -358,6 +384,10 @@ export const C2_UNITS: Unit[] = [
       { en: "in the nick of time", fr: "juste à temps, de justesse", example: "We arrived at the airport in the nick of time." },
       { en: "to bite off more than you can chew", fr: "voir trop grand, entreprendre plus qu'on ne peut gérer", example: "He bit off more than he could chew by taking on three projects." },
       { en: "to play it by ear", fr: "improviser, voir au fur et à mesure", example: "We have no fixed plan, so we'll play it by ear." },
+      { en: "to break the ice", fr: "briser la glace", example: "A joke helped to break the ice.", ipa: "/tə breɪk ði aɪs/" },
+      { en: "to call it a day", fr: "arrêter pour aujourd’hui", example: "It's late, so let's call it a day.", ipa: "/tə kɔːl ɪt ə deɪ/" },
+      { en: "under the weather", fr: "patraque, mal fichu", example: "I'm feeling a bit under the weather.", ipa: "/ˌʌndə ðə ˈweðə/" },
+      { en: "once in a blue moon", fr: "tous les trente-six du mois", example: "We only see them once in a blue moon.", ipa: "/wʌns ɪn ə bluː muːn/" },
     ],
     exercises: [
       {
@@ -428,6 +458,15 @@ export const C2_UNITS: Unit[] = [
         translation: "Il a vu trop grand.",
         answer: "He bit off more than he could chew",
         explanation: "Bite off more than you can chew : l'expression est figée ; seuls les verbes se conjuguent.",
+      },
+      {
+        id: "c2-u3-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "Let's call it a day, I'm feeling a bit under the weather.",
+        translation: "Arrêtons-nous là pour aujourd’hui, je ne me sens pas très bien.",
+        focus: "Le son TH voisé /ð/ (the, weather)",
+        explanation: "Dans the et weather, la langue touche le bout des dents et la voix vibre (/ðə/, /ˈweðə/), sans « z » ni « d ».",
       },
       {
         id: "c2-u3-e08",
@@ -522,6 +561,10 @@ export const C2_UNITS: Unit[] = [
       { en: "notwithstanding", fr: "malgré, nonobstant", example: "Notwithstanding the bad weather, the festival went ahead.", ipa: "/ˌnɒtwɪθˈstændɪŋ/" },
       { en: "whereby", fr: "selon lequel, par lequel", example: "We adopted a system whereby all staff vote on major decisions.", ipa: "/weəˈbaɪ/" },
       { en: "albeit", fr: "bien que, quoique", example: "The project was a success, albeit a costly one.", ipa: "/ɔːlˈbiːɪt/" },
+      { en: "economical", fr: "économe, avantageux", example: "This car is very economical to run.", ipa: "/ˌiːkəˈnɒmɪkl/" },
+      { en: "historic", fr: "historique (marquant)", example: "It was a historic moment for the country.", ipa: "/hɪˈstɒrɪk/" },
+      { en: "continual", fr: "continuel (qui se répète)", example: "The continual interruptions annoyed everyone.", ipa: "/kənˈtɪnjuəl/" },
+      { en: "principle", fr: "principe", example: "She refused to lie, as a matter of principle.", ipa: "/ˈprɪnsəpl/" },
     ],
     exercises: [
       {
@@ -588,6 +631,15 @@ export const C2_UNITS: Unit[] = [
         translation: "Le rapport a révélé une tromperie destinée à induire les investisseurs en erreur.",
         answer: "The report exposed a deception designed to mislead investors",
         explanation: "Deception = tromperie. Le français « déception » se traduit par disappointment.",
+      },
+      {
+        id: "c2-u4-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "It was a historic decision, but it was not very economical.",
+        translation: "C’était une décision historique, mais elle n’était pas très économique.",
+        focus: "Le H expiré de historic",
+        explanation: "Le h de historic est expiré : /hɪˈstɒrɪk/, on dit donc a historic. L’accent porte sur TOR (his-TOR-ic), alors que economical s’accentue sur NOM.",
       },
       {
         id: "c2-u4-e08",

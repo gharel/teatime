@@ -35,6 +35,10 @@ export const A1_UNITS: Unit[] = [
       { en: "married", fr: "marié(e)", example: "My sister is married.", ipa: "/ˈmærid/" },
       { en: "single", fr: "célibataire", example: "He is single.", ipa: "/ˈsɪŋɡl/" },
       { en: "years old", fr: "ans (pour l'âge)", example: "My brother is ten years old." },
+      { en: "surname", fr: "nom de famille", example: "My surname is Martin.", ipa: "/ˈsɜːneɪm/" },
+      { en: "friend", fr: "ami(e)", example: "This is my friend, Tom.", ipa: "/frend/" },
+      { en: "from", fr: "de, originaire de", example: "I am from Lyon, in France.", ipa: "/frɒm/" },
+      { en: "job", fr: "travail, métier", example: "My job is very interesting.", ipa: "/dʒɒb/" },
     ],
     exercises: [
       {
@@ -86,6 +90,15 @@ export const A1_UNITS: Unit[] = [
         instruction: "Écoutez et écrivez la phrase que vous entendez.",
         audio: "Hello, my name is Anna.",
         explanation: "Hello, my name is Anna. : on présente son nom avec « my name is ».",
+      },
+      {
+        id: "a1-u1-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "My surname is Brown and I am thirty years old.",
+        translation: "Mon nom de famille est Brown et j’ai trente ans.",
+        focus: "Le R anglais : léger, sans frottement dans la gorge (surname, Brown)",
+        explanation: "Pour le r de Brown, arrondissez un peu les lèvres et gardez la langue relevée sans toucher le palais ; ce n’est pas le r grasseyé du français.",
       },
       {
         id: "a1-u1-e07",
@@ -182,6 +195,10 @@ export const A1_UNITS: Unit[] = [
       { en: "grandmother", fr: "grand-mère", example: "My grandmother lives in the country.", ipa: "/ˈɡrænmʌðə/" },
       { en: "husband", fr: "mari", example: "Her husband is a teacher.", ipa: "/ˈhʌzbənd/" },
       { en: "wife", fr: "épouse, femme", example: "His wife is from Italy.", ipa: "/waɪf/" },
+      { en: "uncle", fr: "oncle", example: "My uncle lives in Spain.", ipa: "/ˈʌŋkl/" },
+      { en: "aunt", fr: "tante", example: "My aunt has got two cats.", ipa: "/ɑːnt/" },
+      { en: "cousin", fr: "cousin(e)", example: "My cousin is the same age as me.", ipa: "/ˈkʌzn/" },
+      { en: "grandfather", fr: "grand-père", example: "My grandfather is seventy years old.", ipa: "/ˈɡrænfɑːðə/" },
     ],
     exercises: [
       {
@@ -244,6 +261,15 @@ export const A1_UNITS: Unit[] = [
         answer: "Tom's sister is a teacher",
         distractors: ["of"],
         explanation: "Le possesseur vient en premier avec 's : **Tom's sister**. On n'utilise pas « of » pour une personne.",
+      },
+      {
+        id: "a1-u2-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "My uncle has got two sons and one daughter.",
+        translation: "Mon oncle a deux fils et une fille.",
+        focus: "Le son /ʌ/ court de uncle et sons",
+        explanation: "Dans uncle et sons, prononcez /ʌ/ : bouche mi-ouverte et détendue, entre « a » et « eu ». Il n’y a aucun son nasal : ce n’est pas « on ».",
       },
       {
         id: "a1-u2-e08",
@@ -328,6 +354,10 @@ export const A1_UNITS: Unit[] = [
       { en: "o'clock", fr: "heure pile", example: "It's six o'clock.", ipa: "/əˈklɒk/" },
       { en: "Monday", fr: "lundi", example: "I work on Monday.", ipa: "/ˈmʌndeɪ/" },
       { en: "weekend", fr: "week-end", example: "I relax at the weekend.", ipa: "/ˌwiːkˈend/" },
+      { en: "wake up", fr: "se réveiller", example: "I wake up at seven o'clock.", ipa: "/weɪk ʌp/" },
+      { en: "shower", fr: "douche", example: "I take a shower in the morning.", ipa: "/ˈʃaʊə/" },
+      { en: "afternoon", fr: "après-midi", example: "I work in the afternoon.", ipa: "/ˌɑːftəˈnuːn/" },
+      { en: "midnight", fr: "minuit", example: "I go to bed before midnight.", ipa: "/ˈmɪdnaɪt/" },
     ],
     exercises: [
       {
@@ -389,6 +419,15 @@ export const A1_UNITS: Unit[] = [
         hint: "(do not)",
         answers: ["don't", "do not"],
         explanation: "La négation se forme avec **don't** (do not) + verbe de base.",
+      },
+      {
+        id: "a1-u3-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "I wake up at seven and take a shower before breakfast.",
+        translation: "Je me réveille à sept heures et je prends une douche avant le petit-déjeuner.",
+        focus: "Les diphtongues /eɪ/ et /aʊ/ (wake, shower)",
+        explanation: "Dans wake et shower, la voix glisse : /eɪ/ va de « é » vers « i », /aʊ/ de « a » vers « ou ». Ne les prononcez pas comme des voyelles pures.",
       },
       {
         id: "a1-u3-e08",
@@ -482,6 +521,10 @@ export const A1_UNITS: Unit[] = [
       { en: "fridge", fr: "réfrigérateur, frigo", example: "The milk is in the fridge.", ipa: "/frɪdʒ/" },
       { en: "bottle", fr: "bouteille", example: "Can I have a bottle of water?", ipa: "/ˈbɒtl/" },
       { en: "water", fr: "eau", example: "How much water do you drink?", ipa: "/ˈwɔːtə/" },
+      { en: "tomato", fr: "tomate", example: "We need three tomatoes for the salad.", ipa: "/təˈmɑːtəʊ/" },
+      { en: "butter", fr: "beurre", example: "Do you want butter on your bread?", ipa: "/ˈbʌtə/" },
+      { en: "sugar", fr: "sucre", example: "I don't take sugar in my tea.", ipa: "/ˈʃʊɡə/" },
+      { en: "supermarket", fr: "supermarché", example: "The supermarket opens at eight.", ipa: "/ˈsuːpəmɑːkɪt/" },
     ],
     exercises: [
       {
@@ -544,6 +587,15 @@ export const A1_UNITS: Unit[] = [
         answer: "How much milk have we got",
         alternatives: ["How much milk do we have"],
         explanation: "Milk est indénombrable : **How much** milk…? La question se fait avec have we got ou do we have.",
+      },
+      {
+        id: "a1-u4-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "There are some tomatoes in the fridge, but there isn't any butter.",
+        translation: "Il y a des tomates dans le frigo, mais il n’y a pas de beurre.",
+        focus: "L’accent de mot : to-MA-toes",
+        explanation: "Dans tomatoes, appuyez sur la deuxième syllabe (to-MA-toes) et prononcez la première voyelle de façon très faible, /tə/. Le o final se prononce /əʊ/.",
       },
       {
         id: "a1-u4-e08",

@@ -35,6 +35,10 @@ export const C1_UNITS: Unit[] = [
       { en: "under no circumstances", fr: "en aucune circonstance", example: "Under no circumstances should you share your password." },
       { en: "not until", fr: "pas avant que, ce n'est que quand", example: "Not until the audit did we realise how serious the problem was." },
       { en: "in no way", fr: "en aucune façon", example: "In no way was she responsible for the delay." },
+      { en: "nowhere", fr: "nulle part", example: "Nowhere else have I felt so welcome.", ipa: "/ˈnəʊweə/" },
+      { en: "never again", fr: "plus jamais", example: "Never again will I trust him.", ipa: "/ˌnevər əˈɡen/" },
+      { en: "only then", fr: "c’est alors seulement que", example: "Only then did she understand the problem.", ipa: "/ˈəʊnli ðen/" },
+      { en: "at no time", fr: "à aucun moment", example: "At no time was the public in danger.", ipa: "/æt nəʊ taɪm/" },
     ],
     exercises: [
       {
@@ -96,6 +100,15 @@ export const C1_UNITS: Unit[] = [
         translation: "Elle ne se doutait pas que l'offre était un piège.",
         answer: "Little did she know that the offer was a trap",
         explanation: "Little did + sujet + know : structure fréquente dans les récits.",
+      },
+      {
+        id: "c1-u1-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "Only then did I realise how careless I had been.",
+        translation: "C’est alors seulement que j’ai compris à quel point j’avais été négligent.",
+        focus: "Le son TH voisé /ð/ (then)",
+        explanation: "Dans then, posez la langue entre les dents et faites vibrer la voix (/ðen/) ; ne dites pas « zen ». L’accent tombe sur only et then.",
       },
       {
         id: "c1-u1-e08",
@@ -191,6 +204,10 @@ export const C1_UNITS: Unit[] = [
       { en: "to come across as", fr: "donner l'impression d'être", example: "He comes across as very confident." },
       { en: "to matter", fr: "importer, compter", example: "What matters is that everyone feels heard.", ipa: "/ˈmætə/" },
       { en: "to bother", fr: "déranger, ennuyer", example: "What bothers me is the lack of communication.", ipa: "/ˈbɒðə/" },
+      { en: "a hassle", fr: "une corvée, un tracas", example: "Parking in the centre is such a hassle.", ipa: "/ə ˈhæsl/" },
+      { en: "a strength", fr: "un point fort", example: "Her main strength is her calm attitude.", ipa: "/ə streŋθ/" },
+      { en: "to stand out", fr: "se démarquer", example: "Her work really stands out from the rest.", ipa: "/stænd aʊt/" },
+      { en: "a turning point", fr: "un tournant", example: "The merger was a turning point for us.", ipa: "/ə ˈtɜːnɪŋ pɔɪnt/" },
     ],
     exercises: [
       {
@@ -252,6 +269,15 @@ export const C1_UNITS: Unit[] = [
         answer: "It was the manager who made the final decision",
         distractors: ["what"],
         explanation: "It was + personne + who/that : on met en relief la personne qui a agi.",
+      },
+      {
+        id: "c1-u2-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "What really surprised me was how quickly the whole thing changed.",
+        translation: "Ce qui m’a vraiment surpris, c’est la rapidité avec laquelle tout a changé.",
+        focus: "Le W /w/ et le H expiré de whole",
+        explanation: "What et was commencent par /w/, lèvres arrondies. Le w de whole est muet : on prononce /həʊl/, avec un h expiré.",
       },
       {
         id: "c1-u2-e08",
@@ -338,6 +364,10 @@ export const C1_UNITS: Unit[] = [
       { en: "an assumption", fr: "une supposition", example: "That is only an assumption; we have no proof.", ipa: "/əˈsʌmpʃn/" },
       { en: "to jump to conclusions", fr: "tirer des conclusions hâtives", example: "Don't jump to conclusions before you hear his side." },
       { en: "obviously", fr: "évidemment", example: "Obviously, someone had been here before us.", ipa: "/ˈɒbviəsli/" },
+      { en: "to infer", fr: "déduire, inférer", example: "We can infer that nobody was at home.", ipa: "/ɪnˈfɜː/" },
+      { en: "unlikely", fr: "peu probable", example: "It is highly unlikely that he lied.", ipa: "/ʌnˈlaɪkli/" },
+      { en: "a hunch", fr: "une intuition", example: "I have a hunch that she knows.", ipa: "/ə hʌntʃ/" },
+      { en: "conclusive", fr: "concluant", example: "The evidence was not conclusive.", ipa: "/kənˈkluːsɪv/" },
     ],
     exercises: [
       {
@@ -400,6 +430,15 @@ export const C1_UNITS: Unit[] = [
         translation: "Il a dû laisser son téléphone au bureau.",
         answer: "He must have left his phone at the office",
         explanation: "Must have + participe passé : déduction positive sur le passé.",
+      },
+      {
+        id: "c1-u3-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "They might have missed the train, but it is unlikely.",
+        translation: "Ils ont peut-être raté le train, mais c’est peu probable.",
+        focus: "L’accent de mot : un-LIKE-ly",
+        explanation: "Dans unlikely, l’accent tombe sur LIKE (un-LIKE-ly) ; la diphtongue /aɪ/ glisse de « a » vers « i », et le préfixe un- reste léger.",
       },
       {
         id: "c1-u3-e08",
@@ -495,6 +534,10 @@ export const C1_UNITS: Unit[] = [
       { en: "to bear in mind", fr: "garder à l'esprit", example: "Bear in mind that the office is closed on Friday." },
       { en: "to draw a conclusion", fr: "tirer une conclusion", example: "It's too early to draw a conclusion from these results." },
       { en: "to address an issue", fr: "traiter un problème", example: "We should address this issue before it gets worse.", ipa: "/əˈdres/" },
+      { en: "to get the ball rolling", fr: "lancer les choses, démarrer", example: "Let's get the ball rolling with the budget.", ipa: "/tə ɡet ðə bɔːl ˈrəʊlɪŋ/" },
+      { en: "to keep (someone) posted", fr: "tenir (quelqu’un) au courant", example: "Please keep me posted on the progress.", ipa: "/tə kiːp ˈpəʊstɪd/" },
+      { en: "a tight schedule", fr: "un emploi du temps serré", example: "We are working to a tight schedule.", ipa: "/ə taɪt ˈʃedjuːl/" },
+      { en: "to weigh up the options", fr: "peser le pour et le contre", example: "We need to weigh up the options carefully.", ipa: "/tə weɪ ʌp ði ˈɒpʃnz/" },
     ],
     exercises: [
       {
@@ -555,6 +598,15 @@ export const C1_UNITS: Unit[] = [
         translation: "Refaisons un point lundi pour examiner le budget.",
         answer: "Let's touch base on Monday to review the budget",
         explanation: "Touch base = reprendre contact brièvement, faire un point rapide.",
+      },
+      {
+        id: "c1-u4-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "We have a tight schedule, so let's get the ball rolling.",
+        translation: "Nous avons un emploi du temps serré, alors lançons-nous.",
+        focus: "Les consonnes finales (tight, get) et le /ʃ/ de schedule",
+        explanation: "Le t final de tight et de get est bref, sans voyelle derrière. Schedule commence par /ʃ/ (/ˈʃedjuːl/), comme dans « chat ».",
       },
       {
         id: "c1-u4-e08",

@@ -35,6 +35,10 @@ export const B2_UNITS: Unit[] = [
       { en: "to realise", fr: "se rendre compte", example: "I realised I had left my keys at home.", ipa: "/ˈrɪəlaɪz/" },
       { en: "to hesitate", fr: "hésiter", example: "He hesitated for a moment before opening the letter.", ipa: "/ˈhezɪteɪt/" },
       { en: "to turn out", fr: "s'avérer, se révéler", example: "It turned out that he had given us the wrong address." },
+      { en: "gradually", fr: "peu à peu, progressivement", example: "Gradually, the noise got louder.", ipa: "/ˈɡrædʒuəli/" },
+      { en: "to notice", fr: "remarquer", example: "She noticed a strange light in the window.", ipa: "/ˈnəʊtɪs/" },
+      { en: "to glance", fr: "jeter un coup d’œil", example: "He glanced at his phone and smiled.", ipa: "/ɡlɑːns/" },
+      { en: "to stumble", fr: "trébucher", example: "I stumbled on the stairs and dropped everything.", ipa: "/ˈstʌmbl/" },
     ],
     exercises: [
       {
@@ -91,6 +95,15 @@ export const B2_UNITS: Unit[] = [
         alternatives: ["The concert had already started by the time we arrived"],
         distractors: ["has"],
         explanation: "By the time + past simple dans la proposition principale en past perfect : l'action a commencé avant notre arrivée.",
+      },
+      {
+        id: "b2-u1-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "She glanced at her watch and noticed that the bus had gone.",
+        translation: "Elle a jeté un coup d’œil à sa montre et a remarqué que le bus était parti.",
+        focus: "Les terminaisons -ed /t/ (glanced, noticed)",
+        explanation: "Après un son sourd comme /s/, le -ed se prononce /t/ : /ɡlɑːnst/, /ˈnəʊtɪst/. On entend un /st/ final, sans « é » supplémentaire.",
       },
       {
         id: "b2-u1-e07",
@@ -184,6 +197,10 @@ export const B2_UNITS: Unit[] = [
       { en: "to mention", fr: "mentionner", example: "She mentioned that she might be late.", ipa: "/ˈmenʃn/" },
       { en: "to announce", fr: "annoncer", example: "The company announced that it would close two offices.", ipa: "/əˈnaʊns/" },
       { en: "to remind", fr: "rappeler (à quelqu'un)", example: "He reminded me to send the invoice.", ipa: "/rɪˈmaɪnd/" },
+      { en: "to suggest", fr: "suggérer, proposer", example: "She suggested that we leave early.", ipa: "/səˈdʒest/" },
+      { en: "to refuse", fr: "refuser", example: "He refused to sign the document.", ipa: "/rɪˈfjuːz/" },
+      { en: "to promise", fr: "promettre", example: "They promised to call us back.", ipa: "/ˈprɒmɪs/" },
+      { en: "to explain", fr: "expliquer", example: "The teacher explained why we were wrong.", ipa: "/ɪkˈspleɪn/" },
     ],
     exercises: [
       {
@@ -248,6 +265,15 @@ export const B2_UNITS: Unit[] = [
         alternatives: ["After work she suggested going to the cinema"],
         distractors: ["go"],
         explanation: "Suggest se construit avec -ing (suggested going), pas avec « to + base ».",
+      },
+      {
+        id: "b2-u2-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "She promised that she would explain everything the next day.",
+        translation: "Elle a promis qu’elle expliquerait tout le lendemain.",
+        focus: "L’accent de mot : PROM-ise, ex-PLAIN",
+        explanation: "Promise porte l’accent sur la première syllabe (PROM-ise), explain sur la seconde (ex-PLAIN). La diphtongue /eɪ/ de explain glisse de « é » vers « i ».",
       },
       {
         id: "b2-u2-e08",
@@ -341,6 +367,10 @@ export const B2_UNITS: Unit[] = [
       { en: "consequence", fr: "conséquence", example: "Every decision has its consequences.", ipa: "/ˈkɒnsɪkwəns/" },
       { en: "a lesson", fr: "une leçon", example: "It was a hard lesson to learn." },
       { en: "to make a mistake", fr: "faire une erreur", example: "I made a mistake and sent the file to the wrong person." },
+      { en: "guilty", fr: "coupable", example: "I felt guilty about forgetting her birthday.", ipa: "/ˈɡɪlti/" },
+      { en: "to ignore", fr: "ignorer", example: "He ignored the warning and paid for it.", ipa: "/ɪɡˈnɔː/" },
+      { en: "to forgive", fr: "pardonner", example: "I hope she will forgive me.", ipa: "/fəˈɡɪv/" },
+      { en: "too late", fr: "trop tard", example: "It was too late to change the plan.", ipa: "/tuː leɪt/" },
     ],
     exercises: [
       {
@@ -405,6 +435,15 @@ export const B2_UNITS: Unit[] = [
         answer: "I wish I had taken that job offer last year",
         distractors: ["have"],
         explanation: "Un regret sur le passé : wish + past perfect (had taken).",
+      },
+      {
+        id: "b2-u3-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "I should have listened, and I shouldn't have ignored her warning.",
+        translation: "J’aurais dû écouter, et je n’aurais pas dû ignorer son avertissement.",
+        focus: "Le L muet de should /ʃʊd/",
+        explanation: "Dans should et shouldn't, le l ne se prononce pas : /ʃʊd/, /ˈʃʊdnt/. Le /ʊ/ est bref, comme dans « book ». Ne dites jamais « shoulde » avec un l.",
       },
       {
         id: "b2-u3-e08",
@@ -489,6 +528,10 @@ export const B2_UNITS: Unit[] = [
       { en: "to take over", fr: "reprendre, prendre le relais", example: "Our new manager will take over the project next month." },
       { en: "to look into", fr: "examiner, se pencher sur", example: "We'll look into the matter and let you know." },
       { en: "to bring up", fr: "aborder, soulever (un sujet)", example: "Nobody wanted to bring up the budget during the meeting." },
+      { en: "to sort out", fr: "régler, résoudre", example: "We need to sort out this problem today.", ipa: "/sɔːt aʊt/" },
+      { en: "to fill in", fr: "remplir", example: "Please fill in this form.", ipa: "/fɪl ɪn/" },
+      { en: "to turn down", fr: "refuser, rejeter", example: "She turned down the job offer.", ipa: "/tɜːn daʊn/" },
+      { en: "to hand in", fr: "rendre, remettre", example: "Hand in your report by Friday.", ipa: "/hænd ɪn/" },
     ],
     exercises: [
       {
@@ -550,6 +593,15 @@ export const B2_UNITS: Unit[] = [
         translation: "Je vais me pencher sur le problème et je reviens vers vous.",
         answer: "I will look into the problem and get back to you",
         explanation: "Look into est inséparable : le complément vient toujours après into.",
+      },
+      {
+        id: "b2-u4-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "I'll hand it in tomorrow, and then I'll sort the problem out.",
+        translation: "Je le rendrai demain, puis je réglerai le problème.",
+        focus: "Les liaisons en anglais (hand it in)",
+        explanation: "Reliez les mots : hand it in se dit presque « han-di-tin », car le d et le t passent sur la voyelle suivante. Gardez l’accent sur hand, sort et out.",
       },
       {
         id: "b2-u4-e08",

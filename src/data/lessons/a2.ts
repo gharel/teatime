@@ -35,6 +35,10 @@ export const A2_UNITS: Unit[] = [
       { en: "cook", fr: "cuisiner, faire la cuisine", example: "We cooked dinner together.", ipa: "/kʊk/" },
       { en: "go out", fr: "sortir", example: "We went out on Friday night." },
       { en: "stay", fr: "rester, séjourner", example: "They stayed at home all day.", ipa: "/steɪ/" },
+      { en: "museum", fr: "musée", example: "We visited a museum on Saturday.", ipa: "/mjuˈziːəm/" },
+      { en: "concert", fr: "concert", example: "The concert was great last night.", ipa: "/ˈkɒnsət/" },
+      { en: "dinner", fr: "dîner", example: "We had dinner with my parents.", ipa: "/ˈdɪnə/" },
+      { en: "sleep in", fr: "faire la grasse matinée", example: "I slept in on Sunday morning.", ipa: "/sliːp ɪn/" },
     ],
     exercises: [
       {
@@ -104,6 +108,15 @@ export const A2_UNITS: Unit[] = [
         answer: "Did you enjoy the party",
         distractors: ["enjoyed"],
         explanation: "Question : **Did** + sujet + verbe de base (enjoy, sans -ed).",
+      },
+      {
+        id: "a2-u1-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "Last Saturday I went to a concert and met some old friends.",
+        translation: "Samedi dernier, je suis allé à un concert et j’ai retrouvé de vieux amis.",
+        focus: "Les diphtongues /eɪ/ et /əʊ/ (Saturday, old)",
+        explanation: "Dans Saturday et old, la voix glisse : /eɪ/ part de « é » vers « i », /əʊ/ de « eu » vers « ou ». Ne les prononcez pas comme des voyelles pures.",
       },
       {
         id: "a2-u1-e08",
@@ -196,6 +209,10 @@ export const A2_UNITS: Unit[] = [
       { en: "holiday", fr: "vacances", example: "We are going on holiday in August.", ipa: "/ˈhɒlədeɪ/" },
       { en: "book", fr: "réserver", example: "I'm going to book a hotel online.", ipa: "/bʊk/" },
       { en: "pack", fr: "faire ses valises", example: "I need to pack my bag tonight.", ipa: "/pæk/" },
+      { en: "suitcase", fr: "valise", example: "My suitcase is very heavy.", ipa: "/ˈsuːtkeɪs/" },
+      { en: "souvenir", fr: "souvenir (objet)", example: "I bought a souvenir for my sister.", ipa: "/ˌsuːvəˈnɪə/" },
+      { en: "journey", fr: "voyage, trajet", example: "The journey takes about three hours.", ipa: "/ˈdʒɜːni/" },
+      { en: "map", fr: "carte, plan", example: "We will use a map in the city.", ipa: "/mæp/" },
     ],
     exercises: [
       {
@@ -259,6 +276,15 @@ export const A2_UNITS: Unit[] = [
         answer: "I will help you with your luggage",
         distractors: ["to"],
         explanation: "Offre spontanée : **will** + verbe de base, sans « to ».",
+      },
+      {
+        id: "a2-u2-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "I am going to buy a souvenir for my sister.",
+        translation: "Je vais acheter un souvenir pour ma sœur.",
+        focus: "La finale /ɪə/ de souvenir : sans r prononcé",
+        explanation: "Souvenir se termine par la diphtongue /ɪə/ : « i » qui glisse vers un « e » faible, sans r à la française. L’accent principal tombe sur cette dernière syllabe.",
       },
       {
         id: "a2-u2-e08",
@@ -349,6 +375,10 @@ export const A2_UNITS: Unit[] = [
       { en: "dangerous", fr: "dangereux", example: "Driving is more dangerous than flying.", ipa: "/ˈdeɪndʒərəs/" },
       { en: "noisy", fr: "bruyant", example: "My street is noisier than yours.", ipa: "/ˈnɔɪzi/" },
       { en: "quiet", fr: "calme, silencieux", example: "The village is the quietest place I know.", ipa: "/ˈkwaɪət/" },
+      { en: "healthy", fr: "en bonne santé, sain", example: "Fruit is healthier than sweets.", ipa: "/ˈhelθi/" },
+      { en: "popular", fr: "populaire", example: "This is the most popular café in town.", ipa: "/ˈpɒpjələ/" },
+      { en: "crowded", fr: "bondé", example: "The metro is more crowded than the bus.", ipa: "/ˈkraʊdɪd/" },
+      { en: "friendly", fr: "sympathique, amical", example: "People here are friendlier than in Paris.", ipa: "/ˈfrendli/" },
     ],
     exercises: [
       {
@@ -412,6 +442,15 @@ export const A2_UNITS: Unit[] = [
         answer: "He is as tall as his brother",
         distractors: ["than"],
         explanation: "Égalité : **as + adjectif + as**, sans than.",
+      },
+      {
+        id: "a2-u3-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "This city is more crowded than my town, but it isn't as friendly.",
+        translation: "Cette ville est plus bondée que ma ville, mais elle n’est pas aussi sympathique.",
+        focus: "Les formes faibles : than /ðən/ et as /əz/",
+        explanation: "Than et as sont des mots grammaticaux : prononcez-les vite, avec un /ə/ faible (/ðən/, /əz/). L’accent tombe sur crowded, town et friendly.",
       },
       {
         id: "a2-u3-e08",
@@ -503,6 +542,10 @@ export const A2_UNITS: Unit[] = [
       { en: "once", fr: "une fois", example: "I have been to Rome once.", ipa: "/wʌns/" },
       { en: "twice", fr: "deux fois", example: "We have seen this film twice.", ipa: "/twaɪs/" },
       { en: "experience", fr: "expérience", example: "Living abroad was a great experience.", ipa: "/ɪkˈspɪəriəns/" },
+      { en: "mountain", fr: "montagne", example: "I have climbed a mountain once.", ipa: "/ˈmaʊntɪn/" },
+      { en: "festival", fr: "festival", example: "Have you ever been to a music festival?", ipa: "/ˈfestɪvl/" },
+      { en: "foreign", fr: "étranger", example: "She can speak three foreign languages.", ipa: "/ˈfɒrən/" },
+      { en: "ski", fr: "faire du ski", example: "I have skied twice in the Alps.", ipa: "/skiː/" },
     ],
     exercises: [
       {
@@ -570,6 +613,15 @@ export const A2_UNITS: Unit[] = [
         answer: "She visited Canada two years ago",
         distractors: ["has"],
         explanation: "**Ago** indique un moment terminé : past simple (visited), pas de has.",
+      },
+      {
+        id: "a2-u4-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "I have never climbed a mountain, but I have visited a foreign country.",
+        translation: "Je n’ai jamais escaladé de montagne, mais j’ai visité un pays étranger.",
+        focus: "Les diphtongues /aɪ/ et /aʊ/ (climbed, mountain)",
+        explanation: "Dans climbed, le b est muet : /klaɪmd/, avec une diphtongue qui glisse de « a » vers « i ». Dans mountain, /aʊ/ glisse de « a » vers « ou » et la fin est un /ɪn/ bref.",
       },
       {
         id: "a2-u4-e08",

@@ -35,6 +35,10 @@ export const B1_UNITS: Unit[] = [
       { en: "retire", fr: "prendre sa retraite", example: "My father retired two years ago.", ipa: "/rɪˈtaɪə/" },
       { en: "settle in", fr: "s'installer, s'adapter", example: "We have settled in well since we moved here." },
       { en: "grow up", fr: "grandir", example: "I have lived here since I grew up." },
+      { en: "nowadays", fr: "de nos jours", example: "Nowadays, most people have a smartphone.", ipa: "/ˈnaʊədeɪz/" },
+      { en: "currently", fr: "actuellement", example: "She is currently living in Berlin.", ipa: "/ˈkʌrəntli/" },
+      { en: "colleague", fr: "collègue", example: "My colleague has worked here for years.", ipa: "/ˈkɒliːɡ/" },
+      { en: "ever since", fr: "depuis ce moment-là", example: "I have loved jazz ever since I was a child.", ipa: "/ˈevə sɪns/" },
     ],
     exercises: [
       {
@@ -97,6 +101,15 @@ export const B1_UNITS: Unit[] = [
         answer: "They have been learning English for six months",
         distractors: ["since"],
         explanation: "Six months est une durée : **for**, pas since. « Since » est ici un piège.",
+      },
+      {
+        id: "b1-u1-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "My colleague has been working in Manchester since last September.",
+        translation: "Mon collègue travaille à Manchester depuis septembre dernier.",
+        focus: "L’accent de mot : colleague, September",
+        explanation: "Colleague s’accentue sur la première syllabe (COL-league), September sur la deuxième (sep-TEM-ber). Le g final de colleague est un /ɡ/ net, pas un « ig ».",
       },
       {
         id: "b1-u1-e08",
@@ -187,6 +200,10 @@ export const B1_UNITS: Unit[] = [
       { en: "probably", fr: "probablement", example: "If it rains, we will probably stay home.", ipa: "/ˈprɒbəbli/" },
       { en: "lottery", fr: "loterie, loto", example: "If I won the lottery, I would travel.", ipa: "/ˈlɒtəri/" },
       { en: "unless", fr: "à moins que", example: "Unless it rains, we will have a picnic.", ipa: "/ənˈles/" },
+      { en: "imagine", fr: "imaginer", example: "Imagine what you would do with a million.", ipa: "/ɪˈmædʒɪn/" },
+      { en: "as long as", fr: "du moment que, pourvu que", example: "I will go as long as you come too.", ipa: "/æz lɒŋ æz/" },
+      { en: "in case", fr: "au cas où", example: "Take an umbrella in case it rains.", ipa: "/ɪn keɪs/" },
+      { en: "lucky", fr: "chanceux", example: "He would be lucky to get that job.", ipa: "/ˈlʌki/" },
     ],
     exercises: [
       {
@@ -255,6 +272,15 @@ export const B1_UNITS: Unit[] = [
         answer: "We will stay at home if it rains",
         distractors: ["would"],
         explanation: "Premier conditionnel : will + verbe, if + présent simple (rains).",
+      },
+      {
+        id: "b1-u2-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "If I won the lottery, I'd buy a big house by the sea.",
+        translation: "Si je gagnais au loto, j’achèterais une grande maison au bord de la mer.",
+        focus: "Diphtongue /aɪ/ et contraction I'd",
+        explanation: "I'd se prononce /aɪd/ en une seule syllabe : la voix glisse de « a » vers « i », puis un /d/ léger. Accentuez lottery et house.",
       },
       {
         id: "b1-u2-e08",
@@ -348,6 +374,10 @@ export const B1_UNITS: Unit[] = [
       { en: "deadline", fr: "date limite", example: "The deadline is on Friday.", ipa: "/ˈdedlaɪn/" },
       { en: "uniform", fr: "uniforme", example: "Students have to wear a uniform.", ipa: "/ˈjuːnɪfɔːm/" },
       { en: "fine", fr: "amende", example: "You will get a fine if you park here." },
+      { en: "permission", fr: "permission, autorisation", example: "You must ask for permission first.", ipa: "/pəˈmɪʃn/" },
+      { en: "recommend", fr: "recommander", example: "I recommend that you see a doctor.", ipa: "/ˌrekəˈmend/" },
+      { en: "ought to", fr: "devoir (conseil moral)", example: "You ought to call your mother.", ipa: "/ˈɔːt tə/" },
+      { en: "obey", fr: "obéir à", example: "Drivers must obey the speed limit.", ipa: "/əˈbeɪ/" },
     ],
     exercises: [
       {
@@ -416,6 +446,15 @@ export const B1_UNITS: Unit[] = [
         answer: "You mustn't use your phone in the exam",
         distractors: ["don't"],
         explanation: "C'est une interdiction : **mustn't** + verbe de base.",
+      },
+      {
+        id: "b1-u3-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "You don't have to pay, but you must ask for permission first.",
+        translation: "Vous n’avez pas à payer, mais vous devez d’abord demander la permission.",
+        focus: "La terminaison -tion /ʃn/ (permission)",
+        explanation: "Dans permission, accentuez la deuxième syllabe (per-MIS-sion) et terminez par /ʃn/, bref et sans voyelle : pas de « ti-on » ni de « sion » à la française.",
       },
       {
         id: "b1-u3-e08",
@@ -502,6 +541,10 @@ export const B1_UNITS: Unit[] = [
       { en: "report", fr: "signaler, rapporter", example: "It is reported that the road is closed.", ipa: "/rɪˈpɔːt/" },
       { en: "factory", fr: "usine", example: "The cars are made in a big factory.", ipa: "/ˈfæktri/" },
       { en: "newspaper", fr: "journal", example: "I read about it in the newspaper.", ipa: "/ˈnjuːzpeɪpə/" },
+      { en: "design", fr: "concevoir, dessiner", example: "The bridge was designed by a French engineer.", ipa: "/dɪˈzaɪn/" },
+      { en: "publish", fr: "publier", example: "The book was published in 1998.", ipa: "/ˈpʌblɪʃ/" },
+      { en: "destroy", fr: "détruire", example: "Many houses were destroyed in the fire.", ipa: "/dɪˈstrɔɪ/" },
+      { en: "repair", fr: "réparer", example: "My car is being repaired this week.", ipa: "/rɪˈpeə/" },
     ],
     exercises: [
       {
@@ -569,6 +612,15 @@ export const B1_UNITS: Unit[] = [
         answer: "These cars are produced in Spain",
         distractors: ["produce"],
         explanation: "Sujet pluriel au présent : **are** + participe passé (produced).",
+      },
+      {
+        id: "b1-u4-s2",
+        type: "speak",
+        instruction: "Répétez la phrase à voix haute.",
+        text: "The old bridge was destroyed in the storm and repaired last year.",
+        translation: "Le vieux pont a été détruit pendant la tempête et réparé l’an dernier.",
+        focus: "La terminaison -ed /d/ (destroyed, repaired)",
+        explanation: "Après destroy et repair, qui finissent par un son voisé, le -ed se prononce simplement /d/ : /dɪˈstrɔɪd/, /rɪˈpeəd/. Il n’y a pas de syllabe en plus.",
       },
       {
         id: "b1-u4-e08",
