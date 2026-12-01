@@ -175,7 +175,7 @@
 @media (pointer: coarse) {
   :root {
     --control-h: 44px;
-    --control-h-sm: 40px;
+    --control-h-sm: 44px;
     --control-h-lg: 48px;
   }
 }
