@@ -18,6 +18,7 @@
   /* Marque (chaque appli la redéfinit) */
   --marque: oklch(0.205 0 0);
   --marque-sombre: oklch(0.922 0 0);
+  --gh: #c6f432; /* point vert acide du logo « gh. » */
 
   /* Police */
   --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -655,4 +656,32 @@ body {
   border: 0;
   margin: 0;
   background: var(--border);
+}
+
+/* ---------- Lien vers la page perso : le logo « gh. » (socle/icones/gh.svg) ---------- */
+/* <a class="… ui-gh" href="https://gharel.github.io/perso/" aria-label="Projets perso de Guillaume Harel">
+     <svg viewBox="0 0 100 100"><rect class="ui-gh__tuile" …/><path class="ui-gh__lettres" …/><circle class="ui-gh__point" …/></svg></a> */
+a.ui-gh svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  stroke: none;
+}
+.ui-gh .ui-gh__tuile {
+  fill: var(--foreground);
+}
+.ui-gh .ui-gh__lettres {
+  fill: var(--background);
+}
+.ui-gh .ui-gh__point {
+  fill: var(--gh);
+  transition: transform var(--duree) var(--ease);
+}
+.ui-gh:hover .ui-gh__point {
+  transform: translateY(-4px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-gh .ui-gh__point {
+    transition: none;
+  }
 }
