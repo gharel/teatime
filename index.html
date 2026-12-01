@@ -12,18 +12,19 @@
     <!-- Écran de démarrage (dans #root, remplacé par la première page de l'appli) : jamais de page vide,
          même quand les fichiers de l'appli ne se chargent pas. Couleurs du thème sans la feuille de style. -->
     <style>
-      html { background: #ffffff; color: #0a0a0a; }
-      html[data-theme='dark'] { background: #0a0a0a; color: #fafafa; }
+      /* Couleur de marque (vert thé, --marque et --marque-sombre de styles.css) et texte posé dessus */
+      html { background: #ffffff; color: #0a0a0a; --boot-marque: oklch(0.5 0.112 155); --boot-sur-marque: #fafafa; }
+      html[data-theme='dark'] { background: #0a0a0a; color: #fafafa; --boot-marque: oklch(0.8 0.12 155); --boot-sur-marque: #171717; }
       @media (prefers-color-scheme: dark) {
-        html:not([data-theme='light']) { background: #0a0a0a; color: #fafafa; }
+        html:not([data-theme='light']) { background: #0a0a0a; color: #fafafa; --boot-marque: oklch(0.8 0.12 155); --boot-sur-marque: #171717; }
       }
       body { margin: 0; }
-      #boot { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; font: 700 18px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+      #boot { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; font: 600 18px/1.4 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
       #boot img { width: 64px; height: 64px; }
       #boot p { margin: 0; max-width: 22em; font-size: 15px; font-weight: 400; opacity: 0.85; }
-      #boot button { font: inherit; font-size: 16px; padding: 10px 24px; border: 0; border-radius: 8px; background: #1b7546; color: #fff; cursor: pointer; }
+      #boot button { font: inherit; font-size: 16px; font-weight: 500; min-height: 44px; padding: 10px 24px; border: 0; border-radius: 8px; background: var(--boot-marque); color: var(--boot-sur-marque); cursor: pointer; }
       #boot [hidden] { display: none; }
-      .boot-spin { width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 3px solid rgba(128, 128, 128, 0.3); border-top-color: #1b7546; animation: boot-spin 0.9s linear infinite; }
+      .boot-spin { width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 3px solid rgba(128, 128, 128, 0.3); border-top-color: var(--boot-marque); animation: boot-spin 0.9s linear infinite; }
       @keyframes boot-spin { to { transform: rotate(360deg); } }
       @media (prefers-reduced-motion: reduce) { .boot-spin { animation-duration: 3s; } }
     </style>
