@@ -99,7 +99,7 @@ Mesures en Chrome headless sur cette machine :
 
 ## Interface
 
-Socle commun des applis perso (décidé le 1er décembre 2026) : `src/socle-shadcn.css`, copie du maître `perso/socle/socle-shadcn.css` (shadcn/ui en CSS pur : Geist, fond neutre, contrôles de 36 px, 44 px au doigt, rayons 8 et 14 px). Tea Time ne pose que sa couleur de marque (vert thé, `--marque`) et ses couleurs de données (niveaux CECRL, or, corail). Liste des corrections : `perso/docs/harmonisation-shadcn.md`.
+Socle commun des applis perso (décidé le 1er décembre 2026) : `src/socle-shadcn.css`, copie du maître `perso/socle/socle-shadcn.css` (shadcn/ui en CSS pur : Inter, fond neutre, contrôles de 36 px, 44 px au doigt, rayons 8 et 14 px). Tea Time ne pose que sa couleur de marque (vert thé, `--marque`) et ses couleurs de données (niveaux CECRL, or, corail). Liste des corrections : `perso/docs/harmonisation-shadcn.md`.
 
 ## Déploiement statique
 

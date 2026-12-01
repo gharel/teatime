@@ -8,7 +8,7 @@
 
    L'appli importe ce fichier en premier, puis ne pose que sa couleur de marque :
      :root { --marque: oklch(0.5 C H); --marque-sombre: oklch(0.8 C H); }
-   La police Geist est chargée par l'appli (@fontsource-variable/geist, ou fichier local).
+   La police Inter est chargée par l'appli (@fontsource-variable/inter, ou fichiers locaux).
    Thème : clair par défaut, sombre par le système ou par data-theme="dark" sur <html>.
    ========================================================================== */
 
@@ -20,7 +20,7 @@
   --marque-sombre: oklch(0.922 0 0);
 
   /* Police */
-  --font-sans: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
