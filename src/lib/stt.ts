@@ -355,11 +355,25 @@ class MicCapture {
   }
 }
 
+const MIC_ERROR_DEFAULT = 'Impossible d’ouvrir le micro. Vérifiez qu’il est branché et autorisé, puis réessayez.';
+/** Erreurs du navigateur (DOMException, en anglais) traduites pour l'apprenant. */
+const MIC_ERRORS: Record<string, string> = {
+  NotAllowedError: 'Micro refusé : autorisez l’accès au microphone dans votre navigateur.',
+  SecurityError: 'Micro refusé : autorisez l’accès au microphone dans votre navigateur.',
+  NotFoundError: 'Aucun micro détecté. Branchez un micro ou un casque.',
+  NotSupportedError: 'Ce navigateur ne permet pas d’utiliser le micro ici. Essayez Chrome, Edge ou Safari à jour.',
+  NotReadableError: 'Le micro est déjà utilisé par une autre application, ou il ne répond pas. Fermez-la, puis réessayez.',
+  OverconstrainedError: 'Le micro ne prend pas en charge les réglages demandés. Essayez un autre micro.',
+  AbortError: 'L’ouverture du micro a été interrompue. Réessayez.',
+};
+
 function micErrorMessage(err: unknown): string {
   const name = (err as { name?: string })?.name;
-  if (name === 'NotAllowedError' || name === 'SecurityError') return 'Micro refusé : autorisez l’accès au microphone dans votre navigateur.';
-  if (name === 'NotFoundError') return 'Aucun micro détecté. Branchez un micro ou un casque.';
-  return (err as Error)?.message || String(err);
+  if (name && MIC_ERRORS[name]) return MIC_ERRORS[name];
+  // Erreur du navigateur non prévue (message anglais), ou micro absent de l'API (page non sécurisée).
+  if (err instanceof TypeError || (typeof DOMException !== 'undefined' && err instanceof DOMException)) return MIC_ERROR_DEFAULT;
+  // Erreurs de l'appli (déjà en français), par exemple Whisper indisponible.
+  return (err as Error)?.message || MIC_ERROR_DEFAULT;
 }
 
 /** Noyau passe-bas (sinc fenêtré de Blackman) tabulé, par rapport de ré-échantillonnage. */
