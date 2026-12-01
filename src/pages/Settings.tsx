@@ -84,7 +84,7 @@ export default function Settings() {
         </label>
         <label className="switch">
           <span>Effets sonores</span>
-          <input type="checkbox" checked={s.sfx} onChange={(e) => set({ sfx: e.target.checked })} />
+          <input type="checkbox" role="switch" checked={s.sfx} onChange={(e) => set({ sfx: e.target.checked })} />
         </label>
       </div>
 
@@ -457,9 +457,12 @@ function AudioDiagnostics() {
   }, []);
   return (
     <details ref={ref} id="diagnostic" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
-      <summary className="small">
-        <strong>Diagnostic audio</strong> (si Emma reste muette ou si la page se recharge)
-        {crash && <span className="chip accent" style={{ marginLeft: 6 }}>plantage à {traceTime(crash)}</span>}
+      <summary className="small accordion-trigger">
+        <span>
+          <strong>Diagnostic audio</strong> (si Emma reste muette ou si la page se recharge)
+          {crash && <span className="chip accent" style={{ marginLeft: 6 }}>plantage à {traceTime(crash)}</span>}
+        </span>
+        <Icon name="chevronDown" size={16} className="accordion-chevron" />
       </summary>
       {open && <DiagnosticsPanel />}
     </details>

@@ -681,6 +681,41 @@ label.field span.hint {
   }
 }
 
+/* Curseurs (vitesse de parole, temps de réflexion) à la couleur de marque */
+input[type='range'] {
+  width: 100%;
+  min-height: var(--control-h);
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+/* Section repliable (« Diagnostic audio ») : déclencheur d'accordéon shadcn, chevron à droite */
+.accordion-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--control-h);
+  padding: 8px 0;
+  list-style: none;
+  cursor: pointer;
+}
+.accordion-trigger::-webkit-details-marker {
+  display: none;
+}
+.accordion-trigger:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.accordion-chevron {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  transition: transform 0.2s ease;
+}
+details[open] > .accordion-trigger .accordion-chevron {
+  transform: rotate(180deg);
+}
+
 /* ---------------------------- Exercices ---------------------------- */
 .ex-shell {
   max-width: 720px;
@@ -1624,12 +1659,6 @@ label.field span.hint {
   border-left: 4px solid var(--border);
   padding-left: 12px;
 }
-input.toggle {
-  width: 22px;
-  height: 22px;
-  accent-color: var(--primary);
-  flex-shrink: 0;
-}
 
 /* ---------------------------- Navigation libre entre leçons ---------------------------- */
 [data-lv='all'] { --lv: var(--primary); }
@@ -2162,12 +2191,43 @@ strong.label-icon,
 .check-row + .check-row {
   border-top: 1px solid var(--border);
 }
+/* Case à cocher du socle (shadcn Checkbox) : sélection multiple avant effacement. */
 .check-row input {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  margin: 1px 0 0;
-  accent-color: var(--danger);
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  border: 1px solid var(--input);
+  border-radius: 4px;
+  background: var(--background);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.check-row input::before {
+  content: '';
+  width: 10px;
+  height: 6px;
+  border: solid var(--primary-foreground);
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+  opacity: 0;
+}
+.check-row input:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.check-row input:checked::before {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .check-row input {
+    width: 22px;
+    height: 22px;
+  }
 }
 .check-row > span {
   min-width: 0;

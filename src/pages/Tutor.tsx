@@ -1084,7 +1084,8 @@ function PronEngineRow() {
       )}
       <input
         type="checkbox"
-        className="toggle"
+        role="switch"
+        className="ui-switch"
         aria-label="Analyse de prononciation"
         checked={enabled}
         onChange={(e) => updateSettings({ pronAnalysis: e.target.checked })}

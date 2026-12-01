@@ -231,6 +231,7 @@ export function DiagnosticsPanel() {
               </span>
               <input
                 type="checkbox"
+                role="switch"
                 checked={!!flags[f.id]}
                 onChange={(e) => {
                   setDebugFlag(f.id, e.target.checked);
