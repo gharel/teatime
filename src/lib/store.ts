@@ -34,6 +34,8 @@ export interface Settings {
   pronAnalysis: boolean;
   subtitles: boolean;
   sfx: boolean;
+  /** Mini-jeux sans chronomètre : un nombre fixe de questions, à son rythme. */
+  gamesUntimed: boolean;
   theme: 'auto' | 'light' | 'dark';
 }
 
@@ -56,13 +58,57 @@ export interface UnitProgress {
 
 export interface SrsCard {
   id: string;
-  kind: 'vocab' | 'mistake' | 'phrase';
+  /** vocab : mot d'une leçon ; mistake : exercice raté ; phrase : correction d'Emma ; pron : mot à mieux prononcer. */
+  kind: 'vocab' | 'mistake' | 'phrase' | 'pron';
   front: string; // anglais (ou exercice)
   back: string; // français / correction
   note?: string;
+  /** Correction d'Emma : la phrase que l'apprenant avait dite (à corriger en révision). */
+  prompt?: string;
+  /** La phrase dite était en français : en révision, on la redit en anglais. */
+  translation?: boolean;
   box: number; // 1..5
   due: string; // YYYY-MM-DD
   ref?: string; // id d'exercice
+}
+
+/** Résultat d'un exercice. */
+export type ExerciseResult = 'correct' | 'typo' | 'wrong' | 'skip';
+
+/** Leçon commencée et pas terminée : on peut la reprendre où on l'a laissée. */
+export interface LessonDraft {
+  unitId: string;
+  /** Ordre des exercices (ids), répétitions de fin de leçon comprises. */
+  ids: string[];
+  pos: number;
+  /** Premier résultat de chaque exercice déjà fait. */
+  attempts: Record<string, ExerciseResult>;
+  xp: number;
+  combo: number;
+  savedAt: string;
+}
+
+/** Conversation avec Emma gardée pour la relire (les plus récentes). */
+export interface ConversationLog {
+  id: string;
+  /** Date et heure ISO. */
+  date: string;
+  topicId: string;
+  title: string;
+  level: Level;
+  minutes: number;
+  turns: { role: 'user' | 'tutor'; text: string; corrected?: string; explanation?: string }[];
+  /** Mission : objectifs et leur état à la fin. */
+  goals?: { label: string; done: boolean }[];
+}
+
+/** Texte écrit dans l'atelier d'écriture (le dernier, par sujet). */
+export interface WritingEntry {
+  text: string;
+  date: string;
+  words: number;
+  /** Fautes relevées par le correcteur. */
+  issues: number;
 }
 
 export interface DayStats {
@@ -70,6 +116,8 @@ export interface DayStats {
   lessons: number;
   games: number;
   tutorTurns: number;
+  /** Durée des conversations avec Emma (secondes). */
+  tutorSeconds: number;
   reviews: number;
   speakOk: number;
   perfect: number;
@@ -81,6 +129,8 @@ export interface AppState {
     name: string;
     level: Level | null;
     dailyGoal: number;
+    /** Révision des objectifs quotidiens (migrations). */
+    goalRev?: number;
     onboarded: boolean;
     placements: PlacementResult[];
   };
@@ -92,6 +142,11 @@ export interface AppState {
   badges: Record<string, string>;
   bests: Record<string, number>;
   questsClaimed: Record<string, string[]>; // jour -> ids
+  lessonDraft: LessonDraft | null;
+  /** Réponses refusées à tort que l'apprenant a validées (« Ma réponse était juste »), par exercice. */
+  accepted: Record<string, string[]>;
+  conversations: ConversationLog[];
+  writings: Record<string, WritingEntry>;
   totals: {
     lessons: number;
     perfect: number;
@@ -104,6 +159,8 @@ export interface AppState {
     tutorSeconds: number;
     corrections: number;
     topics: Record<string, number>;
+    missions: number;
+    writings: number;
   };
   settings: Settings;
 }
@@ -176,13 +233,31 @@ export const DEFAULT_SETTINGS: Settings = {
   pronAnalysis: !constrainedDevice(),
   subtitles: true,
   sfx: true,
+  gamesUntimed: false,
   theme: 'auto',
 };
+
+/** Objectifs quotidiens : ≈ 10 XP par minute (une leçon en rapporte ≈ 150, un échange avec Emma 10). */
+export const GOAL_OPTIONS = [
+  { xp: 50, label: 'Détente', minutes: 5 },
+  { xp: 100, label: 'Régulier', minutes: 10 },
+  { xp: 200, label: 'Sérieux', minutes: 20 },
+  { xp: 300, label: 'Intensif', minutes: 30 },
+] as const;
+
+const GOAL_REV = 2;
+
+/** v2 : objectifs recalés (20, 50, 100, 150 → 50, 100, 200, 300) ; chacun garde son palier. */
+function migrateGoal(p: AppState['profile']): AppState['profile'] {
+  if ((p.goalRev ?? 1) >= GOAL_REV) return p;
+  const map: Record<number, number> = { 20: 50, 50: 100, 100: 200, 150: 300 };
+  return { ...p, dailyGoal: map[p.dailyGoal] ?? p.dailyGoal, goalRev: GOAL_REV };
+}
 
 function initialState(): AppState {
   return {
     version: 1,
-    profile: { name: '', level: null, dailyGoal: 50, onboarded: false, placements: [] },
+    profile: { name: '', level: null, dailyGoal: 100, goalRev: GOAL_REV, onboarded: false, placements: [] },
     xp: 0,
     days: {},
     streak: { current: 0, best: 0, lastDay: null, freezes: 1 },
@@ -191,6 +266,10 @@ function initialState(): AppState {
     badges: {},
     bests: {},
     questsClaimed: {},
+    lessonDraft: null,
+    accepted: {},
+    conversations: [],
+    writings: {},
     totals: {
       lessons: 0,
       perfect: 0,
@@ -203,9 +282,25 @@ function initialState(): AppState {
       tutorSeconds: 0,
       corrections: 0,
       topics: {},
+      missions: 0,
+      writings: 0,
     },
     settings: { ...DEFAULT_SETTINGS },
   };
+}
+
+/** Données enregistrées (ou importées) complétées par les valeurs par défaut, migrations faites. */
+function hydrate(parsed: Partial<AppState>, theme: Settings['theme']): AppState {
+  const base = initialState();
+  return {
+    ...base,
+    ...parsed,
+    // Sans révision : ancienne version, l'objectif quotidien est à migrer.
+    profile: migrateGoal({ ...base.profile, ...parsed.profile, goalRev: parsed.profile?.goalRev ?? 1 }),
+    streak: { ...base.streak, ...parsed.streak },
+    totals: { ...base.totals, ...parsed.totals },
+    settings: { ...migrateSettings({ ...base.settings, ...parsed.settings }), theme },
+  } as AppState;
 }
 
 function migrateSettings(st: Settings): Settings {
@@ -229,14 +324,7 @@ function load(): AppState {
     const base = initialState();
     if (!raw) return { ...base, settings: { ...base.settings, theme: loadTheme(undefined) } };
     const parsed = JSON.parse(raw) as Partial<AppState>;
-    return {
-      ...base,
-      ...parsed,
-      profile: { ...base.profile, ...parsed.profile },
-      streak: { ...base.streak, ...parsed.streak },
-      totals: { ...base.totals, ...parsed.totals },
-      settings: { ...migrateSettings({ ...base.settings, ...parsed.settings }), theme: loadTheme(parsed.settings?.theme) },
-    } as AppState;
+    return hydrate(parsed, loadTheme(parsed.settings?.theme));
   } catch {
     return initialState();
   }
@@ -320,7 +408,7 @@ export type DataSection = 'path' | 'reviews' | 'tutor' | 'games' | 'rewards' | '
 const SECTION_DAY_FIELDS: Partial<Record<DataSection, DayField[]>> = {
   path: ['lessons', 'perfect'],
   reviews: ['reviews'],
-  tutor: ['tutorTurns', 'speakOk'],
+  tutor: ['tutorTurns', 'tutorSeconds', 'speakOk'],
   games: ['games'],
 };
 
@@ -337,13 +425,19 @@ export function resetSections(sections: readonly DataSection[]) {
     const s: AppState = { ...s0, totals: { ...s0.totals } };
     if (has('path')) {
       s.units = {};
+      s.lessonDraft = null;
+      s.accepted = {};
       Object.assign(s.totals, { lessons: 0, perfect: 0, exercises: 0, correct: 0 });
     }
     if (has('reviews')) {
       s.srs = {};
       s.totals.reviews = 0;
     }
-    if (has('tutor')) Object.assign(s.totals, { tutorTurns: 0, tutorSeconds: 0, corrections: 0, speakOk: 0, topics: {} });
+    if (has('tutor')) {
+      Object.assign(s.totals, { tutorTurns: 0, tutorSeconds: 0, corrections: 0, speakOk: 0, topics: {}, missions: 0, writings: 0 });
+      s.conversations = [];
+      s.writings = {};
+    }
     if (has('games')) {
       s.bests = {};
       s.totals.games = 0;
@@ -369,10 +463,9 @@ export function exportData(): string {
 export function importData(json: string) {
   const parsed = JSON.parse(json) as AppState;
   if (parsed?.version !== 1) throw new Error('Fichier non reconnu');
-  const base = initialState();
   const imported = parsed.settings?.theme;
   const theme = imported === 'auto' || imported === 'light' || imported === 'dark' ? imported : state.settings.theme;
-  state = { ...base, ...parsed, settings: { ...base.settings, ...parsed.settings, theme } };
+  state = hydrate(parsed, theme);
   writeSharedTheme(theme);
   persist();
   listeners.forEach((l) => l());
@@ -400,7 +493,7 @@ function daysBetween(a: string, b: string): number {
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
 }
 
-const emptyDay = (): DayStats => ({ xp: 0, lessons: 0, games: 0, tutorTurns: 0, reviews: 0, speakOk: 0, perfect: 0 });
+const emptyDay = (): DayStats => ({ xp: 0, lessons: 0, games: 0, tutorTurns: 0, tutorSeconds: 0, reviews: 0, speakOk: 0, perfect: 0 });
 
 export function today(s: AppState = state): DayStats {
   return s.days[dayKey()] ?? emptyDay();
@@ -473,10 +566,12 @@ export function reward(ev: XpEvent): Badge[] {
     const k = dayKey();
     const d = { ...(s.days[k] ?? emptyDay()) };
     d.xp += ev.xp;
-    for (const [f, v] of Object.entries(ev.day ?? {})) d[f as DayField] += v ?? 0;
+    // Compteur absent d'un jour enregistré par une ancienne version : il part de 0.
+    for (const [f, v] of Object.entries(ev.day ?? {})) d[f as DayField] = (d[f as DayField] ?? 0) + (v ?? 0);
     const totals = { ...s.totals, topics: { ...s.totals.topics } };
     for (const [f, v] of Object.entries(ev.totals ?? {})) {
-      (totals as unknown as Record<string, number>)[f] += v ?? 0;
+      const t = totals as unknown as Record<string, number>;
+      t[f] = (t[f] ?? 0) + (v ?? 0);
     }
     if (ev.topic) totals.topics[ev.topic] = (totals.topics[ev.topic] ?? 0) + 1;
     s = { ...s, xp: s.xp + ev.xp, days: { ...s.days, [k]: d }, totals };
@@ -513,6 +608,8 @@ export const BADGES: Badge[] = [
   { id: 'reviews-50', title: 'Mémoire d’éléphant', desc: '50 révisions', test: (s) => s.totals.reviews >= 50 },
   { id: 'speak-10', title: 'Belle voix', desc: '10 phrases bien prononcées', test: (s) => s.totals.speakOk >= 10 },
   { id: 'level-done', title: 'Diplômé·e', desc: 'Terminer les 4 unités d’un niveau', test: (s) => levelCompleted(s) },
+  { id: 'mission', title: 'Mission accomplie', desc: 'Atteindre tous les objectifs d’une mission avec Emma', test: (s) => (s.totals.missions ?? 0) >= 1 },
+  { id: 'writer', title: 'Plume', desc: 'Écrire 3 textes dans l’atelier d’écriture', test: (s) => (s.totals.writings ?? 0) >= 3 },
 ];
 
 function levelCompleted(s: AppState): boolean {
@@ -601,14 +698,47 @@ export function claimQuests(): Quest[] {
 
 const INTERVALS = [0, 1, 3, 7, 16, 35]; // jours, par boîte de Leitner
 
+/**
+ * Première révision : le lendemain pour les mots et les exercices ratés d'une leçon (ils viennent d'être
+ * travaillés : les revoir le jour même n'espace rien) ; tout de suite pour les corrections et la
+ * prononciation d'Emma, que le bilan propose de réviser aussitôt.
+ */
+export function firstDue(kind: SrsCard['kind'], today = dayKey()): string {
+  return kind === 'vocab' || kind === 'mistake' ? addDays(today, 1) : today;
+}
+
 export function addSrsCards(cards: Omit<SrsCard, 'box' | 'due'>[]) {
   setState((s) => {
     const srs = { ...s.srs };
     for (const c of cards) {
-      if (!srs[c.id]) srs[c.id] = { ...c, box: 1, due: dayKey() };
-      else if (c.kind === 'mistake') srs[c.id] = { ...srs[c.id], box: 1, due: dayKey() };
+      if (!srs[c.id]) srs[c.id] = { ...c, box: 1, due: firstDue(c.kind) };
+      else if (c.kind === 'mistake') srs[c.id] = { ...srs[c.id], box: 1, due: firstDue(c.kind) };
     }
     return { ...s, srs };
+  });
+}
+
+/**
+ * Erreurs d'un mini-jeu : nouvelles cartes ajoutées, cartes déjà connues remises en boîte 1. Dans les
+ * deux cas, révision le lendemain (pas le jour même : l'erreur vient d'être corrigée dans le jeu).
+ */
+export function relearnCards(cards: Omit<SrsCard, 'box' | 'due'>[]) {
+  if (!cards.length) return;
+  const due = addDays(dayKey(), 1);
+  setState((s) => {
+    const srs = { ...s.srs };
+    for (const c of cards) srs[c.id] = srs[c.id] ? { ...srs[c.id], box: 1, due } : { ...c, box: 1, due };
+    return { ...s, srs };
+  });
+}
+
+/** Cartes à réviser chacun des prochains jours (aujourd'hui compte aussi les cartes en retard). */
+export function forecast(s: AppState = state, days = 7): { key: string; count: number }[] {
+  const t = dayKey();
+  return Array.from({ length: days }, (_, i) => {
+    const key = addDays(t, i);
+    const count = Object.values(s.srs).filter((c) => (i === 0 ? c.due <= key : c.due === key)).length;
+    return { key, count };
   });
 }
 
@@ -632,7 +762,37 @@ export function dueCards(s: AppState = state): SrsCard[] {
 /* ------------------------------ Divers ------------------------------ */
 
 export function updateDailyGoal(dailyGoal: number) {
-  setState((s) => ({ ...s, profile: { ...s.profile, dailyGoal } }));
+  setState((s) => ({ ...s, profile: { ...s.profile, dailyGoal, goalRev: GOAL_REV } }));
+}
+
+export function saveLessonDraft(draft: LessonDraft) {
+  setState((s) => ({ ...s, lessonDraft: draft }));
+}
+
+export function clearLessonDraft() {
+  if (state.lessonDraft) setState((s) => ({ ...s, lessonDraft: null }));
+}
+
+/** « Ma réponse était juste » : la réponse est acceptée pour cet exercice, ici et à l'avenir. */
+export function acceptAnswer(exerciseId: string, answer: string) {
+  const a = answer.trim();
+  if (!a) return;
+  setState((s) => {
+    const list = s.accepted[exerciseId] ?? [];
+    if (list.includes(a)) return s;
+    return { ...s, accepted: { ...s.accepted, [exerciseId]: [...list, a] } };
+  });
+}
+
+/** Nombre de conversations gardées pour la relecture. */
+export const MAX_CONVERSATIONS = 30;
+
+export function addConversation(log: ConversationLog) {
+  setState((s) => ({ ...s, conversations: [log, ...s.conversations.filter((c) => c.id !== log.id)].slice(0, MAX_CONVERSATIONS) }));
+}
+
+export function saveWriting(promptId: string, entry: WritingEntry) {
+  setState((s) => ({ ...s, writings: { ...s.writings, [promptId]: entry } }));
 }
 
 export function setName(name: string) {

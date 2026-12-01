@@ -9,6 +9,7 @@
  * ------------------------------------------------------------------ */
 import type { Level, TopicQuestion, TutorTopic } from '../types';
 import { TOPICS } from '../data/topics';
+import type { Mission } from '../data/missions';
 import { checkText, type Issue } from '../lib/corrector';
 import { llm, type ChatMessage } from '../lib/llm';
 import { cosine, semantic } from '../lib/semantic';
@@ -19,6 +20,11 @@ export type Band = 'A' | 'B' | 'C';
 
 export function bandOf(level: Level): Band {
   return level[0] as Band;
+}
+
+/** Mission (jeu de rôle avec objectifs) plutôt que conversation libre sur un thème. */
+export function isMission(t: TutorTopic): t is Mission {
+  return Array.isArray((t as Partial<Mission>).goals);
 }
 
 export interface Correction {
@@ -132,6 +138,8 @@ export class TutorSession {
   private offTopicStreak = 0;
   /** Questions du plan auxquelles l'apprenant a déjà répondu spontanément. */
   private answered = new Set<number>();
+  /** Jeu de rôle : Emma reste dans son rôle, sans détour par d'autres thèmes. */
+  readonly mission: Mission | null;
 
   constructor(
     readonly topic: TutorTopic,
@@ -140,6 +148,7 @@ export class TutorSession {
   ) {
     this.band = bandOf(level);
     this.questions = topic.questions[this.band];
+    this.mission = isMission(topic) ? topic : null;
   }
 
   get currentQuestion(): TopicQuestion | undefined {
@@ -160,6 +169,11 @@ export class TutorSession {
    * puis celles des autres thèmes (pour reconnaître quand l'apprenant change de sujet).
    */
   warmUp() {
+    // Mission : seules ses répliques comptent (pas de changement de thème à repérer).
+    if (this.mission) {
+      semantic.load(this.questions.map((q) => q.q));
+      return;
+    }
     const others = TOPICS.filter((t) => t.id !== this.topic.id && t.id !== 'interview');
     const otherBands = (['A', 'B', 'C'] as const).filter((b) => b !== this.band);
     semantic.load([
@@ -176,7 +190,10 @@ export class TutorSession {
   systemPrompt(): string {
     return [
       `You are Emma, a warm, encouraging and patient English teacher from London. You are having a spoken (voice) conversation with ${this.learnerName || 'a learner'}, a French speaker who is learning English.`,
-      `Topic: ${TOPIC_EN[this.topic.id] ?? this.topic.title}. ${this.topic.scenario}`,
+      `Topic: ${this.mission ? this.mission.topicEn : (TOPIC_EN[this.topic.id] ?? this.topic.title)}. ${this.topic.scenario}`,
+      ...(this.mission
+        ? ['Role-play: in your REPLY, stay in the role described above and help the learner reach their goals. Keep correcting mistakes in the CORRECTION line.']
+        : []),
       '',
       'How to speak:',
       `- Speak English only, in 1 to 3 short sentences (maximum ${MAX_WORDS[this.band]} words), like in a real conversation.`,
@@ -206,7 +223,8 @@ export class TutorSession {
       B: `Hi${name}, I'm Emma! Let's chat about ${simpleTopic(this.topic.id)} today.`,
       C: `Hi${name}, I'm Emma. Let's talk about ${simpleTopic(this.topic.id)}.`,
     };
-    const reply = `${intro[this.band]} ${q.q}`;
+    // Mission : Emma entre directement dans son rôle.
+    const reply = this.mission ? `${this.mission.opening[this.band]} ${q.q}` : `${intro[this.band]} ${q.q}`;
     this.history.push({ role: 'assistant', content: reply });
     this.qIndex = 1;
     this.lastSpoken = reply;
@@ -236,7 +254,9 @@ export class TutorSession {
   async understandTurn(text: string): Promise<{ u: Understanding; vec?: Float32Array }> {
     const askedText = this.lastQuestionText();
     const sem = await this.semanticSignal(text, askedText);
-    const u = understand(text, { question: this.awaitingQuestion(), asked: askedText, topicId: this.topic.id }, sem?.sig);
+    let u = understand(text, { question: this.awaitingQuestion(), asked: askedText, topicId: this.topic.id }, sem?.sig);
+    // Mission : pas de détour vers un autre thème, Emma reste dans la scène.
+    if (this.mission && u.otherTopic) u = { ...u, otherTopic: undefined };
     this.lastUnderstanding = u;
     return { u, vec: sem?.vec };
   }
@@ -246,7 +266,7 @@ export class TutorSession {
     if (!vecs) return null;
     const [a, q] = vecs;
     let other: SemanticSignal['other'];
-    for (const t of TOPICS) {
+    for (const t of this.mission ? [] : TOPICS) {
       if (t.id === this.topic.id || t.id === 'interview') continue;
       for (const band of ['A', 'B', 'C'] as const)
         for (const tq of t.questions[band]) {

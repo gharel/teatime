@@ -41,6 +41,11 @@ export interface ListenOptions {
   onSpeechStart?: () => void;
   /** Appelé quand la capture est finie et que la transcription commence (Whisper). */
   onProcessing?: () => void;
+  /**
+   * Audio de l'énoncé (16 kHz), pour l'analyse de prononciation des exercices oraux. Seulement quand
+   * la page capte elle-même le micro (voir pageCapturesMic) ; jamais appelé après une annulation.
+   */
+  onAudio?: (audio16k: Float32Array) => void;
 }
 
 export interface ListenHandle {
@@ -813,10 +818,18 @@ function listenWebSpeech(opts: ListenOptions): ListenHandle {
     rejectFn = rej;
   });
 
-  // Indicateur de niveau micro (purement visuel) ; pas sur iPhone (une seule capture, voir pageCapturesMic).
+  // Indicateur de niveau micro (purement visuel) et audio pour l'analyse de prononciation ;
+  // pas sur iPhone (une seule capture, voir pageCapturesMic).
   const mic = new MicCapture();
-  if (opts.onLevel && pageCapturesMic()) {
-    mic.start((_, rms) => opts.onLevel!(Math.min(1, rms * 12))).catch(() => undefined);
+  const wantAudio = !!opts.onAudio && pageCapturesMic();
+  const chunks: Float32Array[] = [];
+  if ((opts.onLevel || wantAudio) && pageCapturesMic()) {
+    mic
+      .start((pcm, rms) => {
+        opts.onLevel?.(Math.min(1, rms * 12));
+        if (wantAudio) chunks.push(pcm.slice());
+      })
+      .catch(() => undefined);
   }
 
   rec.onresult = (e: any) => {
@@ -843,6 +856,13 @@ function listenWebSpeech(opts: ListenOptions): ListenHandle {
   rec.onend = () => {
     lastRecEnd = performance.now();
     cleanup();
+    if (wantAudio && !failed && !aborted && text.trim() && chunks.length) {
+      try {
+        opts.onAudio!(resampleTo16k(chunks, mic.sampleRate));
+      } catch {
+        /* analyse facultative */
+      }
+    }
     if (!failed) resolveFn(aborted ? '' : text.trim());
   };
 
@@ -915,7 +935,11 @@ function listenWhisper(opts: ListenOptions): ListenHandle {
       return;
     }
     opts.onProcessing?.();
-    const text = cleanWhisperText(await whisper.transcribe(resampleTo16k(chunks, mic.sampleRate)));
+    const audio = resampleTo16k(chunks, mic.sampleRate);
+    // Copie pour l'analyse de prononciation : la transcription transfère le tampon au worker.
+    const copy = opts.onAudio ? audio.slice() : null;
+    const text = cleanWhisperText(await whisper.transcribe(audio));
+    if (copy && text) opts.onAudio!(copy);
     resolveFn(text);
   };
 

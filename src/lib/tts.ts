@@ -28,6 +28,7 @@ import { journal } from './journal';
 import { estimateSpeechMs, ipaToVisemes, lipsync, textToVisemes } from './lipsync';
 import { PIPER_CACHE, PIPER_VOICE } from './piper';
 import { getState } from './store';
+import { registerSharedOutput } from './audioOut';
 
 export type NeuralModel = 'kokoro' | 'piper';
 
@@ -1123,6 +1124,8 @@ class TtsService {
 }
 
 export const tts = new TtsService();
+// Effets sonores sur iPhone : ils passent par le lecteur de la voix (voir sfx dans ui.tsx).
+registerSharedOutput(() => tts.outputContext());
 if ((globalThis as { __ttsDebug?: boolean }).__ttsDebug) (globalThis as { __tts?: TtsService }).__tts = tts;
 
 /** Lecture simple pour les exercices (bouton haut-parleur). */

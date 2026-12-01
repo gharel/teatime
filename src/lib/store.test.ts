@@ -65,7 +65,7 @@ describe('effacement par rubrique', () => {
   it('profil et niveau : retour au test de départ, le reste gardé', () => {
     store.resetSections(['profile']);
     const s = store.getState();
-    expect(s.profile).toEqual({ name: '', level: null, dailyGoal: 50, onboarded: false, placements: [] });
+    expect(s.profile).toEqual({ name: '', level: null, dailyGoal: 100, goalRev: 2, onboarded: false, placements: [] });
     expect(Object.keys(s.srs)).toHaveLength(2);
     expect(s.totals.tutorTurns).toBe(12);
     expect(badges()).not.toContain('placement');
