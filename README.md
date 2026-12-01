@@ -1,4 +1,4 @@
-# ☕ Tea Time English
+# Tea Time English
 
 Webapp d'apprentissage de l'anglais **pour francophones**, 100 % gratuite et locale :
 
@@ -39,7 +39,7 @@ npm run build
 npm run preview
 ```
 
-`npm test` lance 119 tests unitaires : correcteur, test adaptatif, contenus, synchronisation labiale, compréhension des réponses par Emma, ré-échantillonnage audio et transcriptions. `npm run build` produit le build de production dans `dist/`, et `npm run preview` le sert localement.
+`npm test` lance les tests unitaires (Vitest) : correcteur, test adaptatif, contenus, synchronisation labiale, compréhension des réponses par Emma, ré-échantillonnage audio et transcriptions, thème commun. `npm run build` produit le build de production dans `dist/`, et `npm run preview` le sert localement.
 
 ## Tester sur un téléphone (HTTPS, sans alerte)
 
@@ -138,7 +138,7 @@ $env:OLLAMA_ORIGINS="*"; ollama serve
   - feedback signalé par la couleur, une icône et un texte, annonces `aria-live` ;
   - thème clair/sombre, mouvements réduits respectés ;
   - « Je ne peux pas parler maintenant » ;
-  - temps de réflexion réglable avant qu'Emma reprenne la parole, sous-titres activables, réécoute lente 🐢 ;
+  - temps de réflexion réglable avant qu'Emma reprenne la parole, sous-titres activables, réécoute lente ;
   - aucune vie ni pénalité, aucun faux classement.
 
 ## Structure
@@ -162,6 +162,6 @@ docs/ANALYSE.md    benchmark et justification pédagogique
 
 ## Limites connues
 
-- Les petits LLM locaux se trompent parfois. Les explications venant de l'IA sont marquées 🤖 ; celles des règles sont vérifiées.
+- Les petits LLM locaux se trompent parfois ; les explications du correcteur par règles, elles, sont vérifiées.
 - WebGPU est nécessaire pour WebLLM. Sinon, utilisez Ollama ou le mode scripté.
 - Le test de niveau n'évalue ni l'expression orale ni l'écrit productif : c'est une estimation de départ.
