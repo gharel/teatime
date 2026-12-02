@@ -50,7 +50,7 @@ Automatique : chaque push sur `main` lance les tests, construit et publie sur Gi
 
 ## Règles
 
-- **Français partout** : commentaires, textes affichés, messages de commit au format Conventional Commits (`fix(lecon): …`, `feat(emma): …`, `style(interface): …`). Typographie soignée : apostrophe ’, guillemets « », espace avant `: ; ! ?`.
+- **Français partout** : commentaires, textes affichés, messages de commit au format Conventional Commits (`fix(lecon): …`, `feat(emma): …`, `style(interface): …`). Typographie soignée : apostrophe ’, guillemets « », espace avant `: ; ! ?` ; écrire des espaces ordinaires, `src/lib/typographie.ts` les rend insécables à l’affichage (texte et attributs `aria-label`, `title`, `placeholder`, depuis le 2 décembre 2026), sans toucher l’anglais.
 - **Socle commun des applis perso** (décidé le 1er décembre 2026) : `src/socle-shadcn.css` est une copie du maître `perso/socle/socle-shadcn.css`. **Ne pas le modifier ici** : le changer dans `perso`, puis le recopier dans chaque appli. shadcn/ui en CSS pur (classes `ui-*`), police Inter, contrôles de 36 px (44 px au doigt), rayons 8 px (contrôles), 14 px (cartes) et 12 px (pastilles). Tea Time ne pose que sa couleur de marque, vert thé (`--marque`, `--marque-sombre`), et ses couleurs de données (niveaux CECRL, or, corail). Liste des corrections : `perso/docs/harmonisation-shadcn.md`.
 - **Une seule couleur de marque** : pas de deuxième couleur dominante, pas de couleur en dur hors des jetons de `:root` ; boutons plats, sans relief.
 - **Pilules** : rayon égal à la moitié d’une ligne (12 px pour une pastille), **jamais 999px** ; elles doivent rester propres sur deux lignes à 360 px.

@@ -5,6 +5,7 @@ import './styles.css';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 import { autoReload } from './lib/recover';
+import { demarrerTypographie } from './lib/typographie';
 
 // Le code de l'appli est arrivé : l'écran de démarrage (index.html) ne surveille plus le chargement.
 if (window.teatimeBoot) window.teatimeBoot.ok = true;
@@ -20,3 +21,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </ErrorBoundary>,
 );
+
+// Espaces insécables du français (avant : ; ! ?, après «…) sur tout le texte affiché, fenêtres comprises.
+demarrerTypographie(document.body);
