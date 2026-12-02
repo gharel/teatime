@@ -3099,6 +3099,14 @@ a.menu-item:hover {
     display: none;
   }
 }
+/* Très petit écran (iPhone mini en « Zoom de l'affichage », 320 px) : l'icône seule, pour que l'en-tête tienne sur une ligne ;
+   sans l'icône décorative des unités, leur texte garde de la place à côté de « Conseillée ». */
+@media (max-width: 359px) {
+  .mobile-header .brand-name,
+  .unit-card .unit-ico {
+    display: none;
+  }
+}
 
 /* Barre d'onglets : Emma, au centre, mise en avant */
 .bottom-nav .ico {

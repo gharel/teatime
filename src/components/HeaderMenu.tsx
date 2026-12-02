@@ -94,9 +94,6 @@ export function ProfileMenu() {
           ))}
         </span>
       </div>
-      <a className="menu-item" href="https://gharel.github.io/perso/">
-        <Icon name="external" size={18} /> Projets perso de Guillaume Harel
-      </a>
     </Popover>
   );
 }

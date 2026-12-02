@@ -214,6 +214,8 @@ body {
 .ui-btn {
   display: inline-flex;
   flex-shrink: 0;
+  /* Jamais plus large que son conteneur : un libellé long passe sur deux lignes (320 px). */
+  max-width: 100%;
   align-items: center;
   justify-content: center;
   gap: 8px;
