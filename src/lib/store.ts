@@ -742,12 +742,17 @@ export function forecast(s: AppState = state, days = 7): { key: string; count: n
   });
 }
 
+/**
+ * Carte sue : une boîte de plus, revue plus tard. Carte à revoir : boîte 1, revue le lendemain (intervalle
+ * de la boîte 1, comme les erreurs des mini-jeux). Dans les deux cas, elle quitte les révisions du jour et
+ * la pastille du menu baisse : la revoir le jour même ne l'espacerait pas.
+ */
 export function gradeSrs(id: string, ok: boolean) {
   setState((s) => {
     const c = s.srs[id];
     if (!c) return s;
     const box = ok ? Math.min(5, c.box + 1) : 1;
-    const due = addDays(dayKey(), ok ? INTERVALS[box] : 0);
+    const due = addDays(dayKey(), INTERVALS[box]);
     return { ...s, srs: { ...s.srs, [id]: { ...c, box, due } } };
   });
 }

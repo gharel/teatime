@@ -71,6 +71,7 @@ export default function Review({ autostart = false }: { autostart?: boolean }) {
   const [session, setSession] = useState<SrsCard[] | null>(null);
   const [i, setI] = useState(0);
   const [ok, setOk] = useState(0);
+  const [ko, setKo] = useState(0);
   const graded = useRef(0);
 
   useImmersive(!!session && session.length > 0);
@@ -85,6 +86,7 @@ export default function Review({ autostart = false }: { autostart?: boolean }) {
     setSession(cards.slice(0, SESSION_SIZE));
     setI(0);
     setOk(0);
+    setKo(0);
   };
 
   // Séance du jour : les révisions commencent tout de suite.
@@ -107,6 +109,7 @@ export default function Review({ autostart = false }: { autostart?: boolean }) {
       gradeSrs(card.id, good);
       graded.current++;
       if (good) setOk((n) => n + 1);
+      else setKo((n) => n + 1);
       notifyBadges(reward({ xp: good ? XP.reviewGood : XP.reviewAgain, day: { reviews: 1 }, totals: { reviews: 1 } }));
     }
     if (session && i + 1 < session.length) setI(i + 1);
@@ -124,7 +127,9 @@ export default function Review({ autostart = false }: { autostart?: boolean }) {
         <IconBadge icon={ICONS.review} tone="primary" size={34} className="hero-ico" />
         <h1>Révisions terminées !</h1>
         <p className="muted">
-          {ok ? `${plural(ok, 'carte sue', 'cartes sues')}, elles reviendront plus tard (3, 7, 16 puis 35 jours).` : 'Les cartes à revoir reviendront vite.'} C’est la
+          {ok ? `${plural(ok, 'carte sue', 'cartes sues')}, elles reviendront plus tard (3, 7, 16 puis 35 jours). ` : ''}
+          {ko ? `${plural(ko, 'carte', 'cartes')} à revoir, de retour demain. ` : ''}
+          {!ok && !ko ? 'Les cartes passées restent à réviser. ' : ''}C’est la
           répétition espacée : chaque rappel au bon moment ancre le mot plus durablement.
         </p>
         <div className="row" style={{ justifyContent: 'center' }}>

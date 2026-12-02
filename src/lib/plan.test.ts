@@ -34,12 +34,25 @@ describe('révisions espacées', () => {
     expect(store.forecast(store.getState(), 3).map((f) => f.count)).toEqual([2, 2, 0]);
   });
 
-  it('carte sue : une boîte de plus (3 jours) ; carte à revoir : boîte 1, le jour même', () => {
+  it('carte sue : une boîte de plus (3 jours) ; carte à revoir : boîte 1, le lendemain', () => {
     store.addSrsCards([{ id: 'p:a', kind: 'phrase', front: 'a', back: 'b' }]);
     store.gradeSrs('p:a', true);
     expect(store.getState().srs['p:a']).toMatchObject({ box: 2, due: store.addDays(store.dayKey(), 3) });
     store.gradeSrs('p:a', false);
-    expect(store.getState().srs['p:a']).toMatchObject({ box: 1, due: store.dayKey() });
+    expect(store.getState().srs['p:a']).toMatchObject({ box: 1, due: store.addDays(store.dayKey(), 1) });
+  });
+
+  it('chaque carte notée, sue ou à revoir, quitte les révisions du jour (pastille du menu)', () => {
+    store.addSrsCards([
+      { id: 'p:x', kind: 'phrase', front: 'x', back: 'y' },
+      { id: 'p:y', kind: 'phrase', front: 'y', back: 'z' },
+      { id: 'p:z', kind: 'phrase', front: 'z', back: 'w' },
+    ]);
+    const avant = store.dueCards().length;
+    store.gradeSrs('p:x', true);
+    expect(store.dueCards()).toHaveLength(avant - 1);
+    store.gradeSrs('p:y', false);
+    expect(store.dueCards()).toHaveLength(avant - 2);
   });
 
   it('erreurs d’un mini-jeu : carte ajoutée ou remise en boîte 1, révision le lendemain', () => {
