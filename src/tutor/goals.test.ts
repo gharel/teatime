@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MISSIONS } from '../data/missions';
 import { TOPICS } from '../data/topics';
-import { isMission, TutorSession } from './engine';
+import { isMission, TutorSession, withoutGreeting } from './engine';
 import { goalReached, reachedGoals } from './goals';
 
 describe('missions avec Emma', () => {
@@ -15,7 +15,7 @@ describe('missions avec Emma', () => {
       const s = new TutorSession(m, 'A2', 'Tom');
       const open = s.opening();
       expect(open.reply.startsWith(m.opening.A)).toBe(true);
-      expect(open.reply.endsWith(m.questions.A[0].q)).toBe(true);
+      expect(open.reply.endsWith(withoutGreeting(m.questions.A[0].q))).toBe(true);
       expect(s.systemPrompt()).toContain(m.topicEn);
       expect(s.mission).toBe(m);
     }

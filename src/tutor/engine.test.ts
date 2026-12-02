@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanTranslation, ReplyGuard, TutorSession } from './engine';
+import { cleanTranslation, ReplyGuard, TutorSession, withoutGreeting } from './engine';
 import { looksFrench, understand } from './understand';
 import { llm, type ChatMessage, type GenerateOptions } from '../lib/llm';
 import { semantic } from '../lib/semantic';
 import { TOPICS } from '../data/topics';
+import { MISSIONS } from '../data/missions';
 
 const food = TOPICS.find((t) => t.id === 'food')!;
 
@@ -154,5 +155,20 @@ describe('français ou anglais ?', () => {
     expect(cleanTranslation("Here is the translation: I'm hungry.\nNote: informal.")).toBe("I'm hungry.");
     expect(cleanTranslation('Je ne sais pas.')).toBe('');
     expect(cleanTranslation('')).toBe('');
+  });
+});
+
+describe('ouverture des missions', () => {
+  it('ne salue qu’une fois', () => {
+    for (const m of MISSIONS)
+      for (const level of ['A2', 'B1', 'C1'] as const) {
+        const reply = new TutorSession(m, level, '').opening().reply;
+        expect(reply.match(/\b(?:good (?:morning|afternoon|evening)|hello)\b/gi)?.length ?? 0, `${m.id} ${level} : ${reply}`).toBeLessThanOrEqual(1);
+      }
+  });
+  it('retire seulement les salutations de tête', () => {
+    expect(withoutGreeting('Good evening, and welcome to the Grand Hotel. May I take your name?')).toBe('May I take your name?');
+    expect(withoutGreeting('Hello. What can I do for you today?')).toBe('What can I do for you today?');
+    expect(withoutGreeting('Which flight did you arrive on?')).toBe('Which flight did you arrive on?');
   });
 });

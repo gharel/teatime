@@ -122,6 +122,15 @@ const OTHER_TOPIC_EN: Record<string, string> = {
 /** Seuil au-delà duquel une réponse couvre aussi une question suivante du plan (on ne la pose pas). */
 const ALREADY_ANSWERED_SIM = 0.6;
 
+
+/** Retire les salutations en tête de réplique (« Good evening. », « Hello, and welcome to… ») ; garde le reste. */
+export function withoutGreeting(text: string): string {
+  const greeting = /^(?:good (?:morning|afternoon|evening)|hello|hi)\b[^.?!]*[.!]\s*/i;
+  let t = text.trim();
+  while (greeting.test(t)) t = t.replace(greeting, '');
+  return t || text;
+}
+
 export class TutorSession {
   readonly band: Band;
   readonly questions: TopicQuestion[];
@@ -224,7 +233,8 @@ export class TutorSession {
       C: `Hi${name}, I'm Emma. Let's talk about ${simpleTopic(this.topic.id)}.`,
     };
     // Mission : Emma entre directement dans son rôle.
-    const reply = this.mission ? `${this.mission.opening[this.band]} ${q.q}` : `${intro[this.band]} ${q.q}`;
+    // (la première réplique d’une mission salue souvent aussi : pas deux « Good evening » de suite)
+    const reply = this.mission ? `${this.mission.opening[this.band]} ${withoutGreeting(q.q)}` : `${intro[this.band]} ${q.q}`;
     this.history.push({ role: 'assistant', content: reply });
     this.qIndex = 1;
     this.lastSpoken = reply;
