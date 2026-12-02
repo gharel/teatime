@@ -4,6 +4,7 @@
  * détectée → correction + réponse en flux → Emma parle → …
  * ------------------------------------------------------------------ */
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Level, TutorTopic } from '../types';
 import { LEVELS } from '../types';
 import { TOPICS } from '../data/topics';
@@ -38,7 +39,8 @@ import { eventsBeforeCrash, journal, journalTime } from '../lib/journal';
 import { CopyDiagnosticsButton, CopyJournalButton } from '../components/Diagnostics';
 import { addConversation, addSrsCards, claimQuests, getState, reward, updateSettings, useAppState, type LlmProvider } from '../lib/store';
 import { XP } from '../lib/xp';
-import { navigate, notify, notifyBadges, Rich, sfx, useImmersive, useService } from '../components/ui';
+import { navigate, notify, notifyBadges, ProgressBar, Rich, sfx, useImmersive, useService } from '../components/ui';
+import { Popover } from '../components/Popover';
 import Icon, { ICONS, IconBadge, topicIcon, type IconName } from '../components/Icon';
 import { PronCard, PronRecap, PronText, pronCards } from '../components/Pron';
 import SessionNext from '../components/SessionNext';
@@ -613,6 +615,9 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
   const [micLevel, setMicLevel] = useState(0);
   const [help, setHelp] = useState(false);
   const [typed, setTyped] = useState('');
+  /** Téléphone : zone de saisie ouverte (bouton « Écrire »). */
+  const [writing, setWriting] = useState(false);
+  const typedInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [ended, setEnded] = useState(false);
   const [summary, setSummary] = useState<null | {
@@ -657,7 +662,7 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
     // micro restent à l'écran.
     if (window.matchMedia('(min-width: 1000px)').matches) chatEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     else if (chatBox.current) chatBox.current.scrollTop = chatBox.current.scrollHeight;
-  }, [turns, interim]);
+  }, [turns, interim, help, writing, micOn]);
 
   // Activité en cours, retrouvée au démarrage suivant si l’onglet est tué (mémoire) en pleine conversation.
   useEffect(() => {
@@ -1029,61 +1034,105 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
         : !micOn
           ? 'Activez le micro pour parler'
           : micState === 'loading'
-            ? `Préparation de l\u2019écoute… ${micDetail}`
+            ? `Préparation de l’écoute… ${micDetail}`
             : micState === 'hearing'
               ? 'Je vous entends…'
               : micState === 'transcribing'
                 ? 'Transcription…'
                 : 'Je vous écoute : parlez quand vous voulez';
+  const qNum = Math.max(1, Math.min(session.qIndex, session.questions.length));
+  const qTotal = session.questions.length;
+  const TopicIcon = topicIcon(session.topic.id);
+  const aiInfo = llm.ready ? 'Emma répond avec l’IA locale.' : 'Sans IA : Emma suit ses questions prévues et corrige par règles.';
+  const micInfo = micOn
+    ? `Micro ouvert en permanence (${resolveSttEngine() === 'whisper' ? 'Whisper local' : 'reconnaissance du navigateur'}) : Emma répond après ${(settings.silenceMs / 1000).toFixed(1).replace('.', ',')} s de silence.`
+    : 'Micro coupé : vous pouvez aussi écrire votre réponse.';
+  // Téléphone : la saisie s’affiche à la demande (ou d’office quand le micro est coupé).
+  const inputShown = writing || !micOn;
+  const interrupt = () => {
+    gen.current++;
+    tts.stop();
+    speakQueue.current = Promise.resolve();
+    backToListening();
+  };
+  const toggleWriting = () => {
+    if (inputShown && micOn) {
+      setWriting(false);
+      return;
+    }
+    // Synchrone : la saisie doit être visible pour recevoir le focus pendant le toucher (clavier de l’iPhone).
+    flushSync(() => setWriting(true));
+    typedInput.current?.focus();
+  };
 
   return (
-    <div className="container">
-      <div className="row between mb">
-        <div className="row">
-          <button className="btn ghost sm" onClick={finish}>
-            <Icon name="check" size={16} /> Terminer
-          </button>
-          <span className="chip">
-            {(() => {
-              const TI = topicIcon(session.topic.id);
-              return <TI size={14} aria-hidden />;
-            })()}{' '}
-            {session.topic.title}
-          </span>
+    <div className={`container talk${inputShown ? ' writing' : ''}`}>
+      <div className="talk-bar">
+        <button className="btn ghost sm" onClick={finish}>
+          <Icon name="check" size={16} /> Terminer
+        </button>
+        <span className="talk-title">
+          <TopicIcon size={16} aria-hidden />
+          <span className="talk-title-text">{session.topic.title}</span>
           <span className="chip lv" data-lv={session.level} aria-label={`Niveau ${session.level}`}>
             {session.level}
           </span>
-        </div>
-        <span className="row" style={{ gap: 6 }}>
-          <span className="chip">
-            Question {Math.max(1, Math.min(session.qIndex, session.questions.length))} sur {session.questions.length}
-          </span>
-          <span className="chip primary" title={llm.ready ? 'Emma répond avec l’IA locale' : 'Emma suit ses questions prévues et corrige par règles'}>
-            <Icon name={llm.ready ? 'ai' : 'quests'} size={14} /> {llm.ready ? 'IA locale' : 'Sans IA'}
-          </span>
         </span>
+        <span className="chip primary talk-ai" title={aiInfo}>
+          <Icon name={llm.ready ? 'ai' : 'quests'} size={14} /> {llm.ready ? 'IA locale' : 'Sans IA'}
+        </span>
+        <span className="chip talk-count" aria-hidden>
+          {qNum}/{qTotal}
+        </span>
+        <Popover label="Infos sur la conversation" trigger={<Icon name="more" size={18} />} className="talk-more">
+          <p className="popover-text label-icon">
+            <Icon name={llm.ready ? 'ai' : 'quests'} size={16} /> {aiInfo}
+          </p>
+          <p className="popover-text label-icon">
+            <Icon name={micOn ? 'mic' : 'micOff'} size={16} /> {micInfo}
+          </p>
+          {isIOS() && <CopyJournalButton className="btn ghost sm" />}
+        </Popover>
       </div>
+      <ProgressBar value={qNum / qTotal} label={`Question ${qNum} sur ${qTotal}`} thin />
 
       <div className="tutor-layout">
-        <div className="card tutor-stage">
-          <div className={`avatar-wrap${state === 'listening' ? ' listening' : ''}`}>
-            <Avatar state={state} mood={mood} />
-          </div>
-          <span className={`state-pill ${state}`} aria-live="polite">
-            <span className="dot" />
-            {stateLabel}
-          </span>
-          {micOn && state === 'listening' && (
-            <div className="level-meter" aria-hidden>
-              <span style={{ width: `${Math.round(micLevel * 100)}%` }} />
+        <div className="card talk-left">
+          <div className="tutor-stage">
+            <div className={`avatar-wrap${state === 'listening' ? ' listening' : ''}`}>
+              <Avatar state={state} mood={mood} />
             </div>
-          )}
-          {state === 'listening' ? (
-            // Transcription provisoire : pas d’annonce (elle change sans arrêt).
-            <p className="subtitle">{interim ? `« ${interim} »` : <span className="muted">…</span>}</p>
-          ) : (
-            settings.subtitles && <p className="subtitle">{subtitle}</p>
-          )}
+            <div className="stage-info">
+              <span className={`state-pill ${state}`} aria-live="polite">
+                <span className="dot" />
+                {stateLabel}
+              </span>
+              {state === 'listening' ? (
+                // Transcription provisoire : pas d’annonce (elle change sans arrêt).
+                <p className="subtitle">{interim ? `« ${interim} »` : <span className="muted">…</span>}</p>
+              ) : (
+                settings.subtitles && <p className="subtitle">{subtitle}</p>
+              )}
+              <div className="stage-actions">
+                {state === 'speaking' || state === 'thinking' ? (
+                  <button className="btn ghost sm" onClick={interrupt} title="Interrompre Emma et parler">
+                    <Icon name="hand" size={16} /> Interrompre
+                  </button>
+                ) : micOn && micState === 'hearing' ? (
+                  <button className="btn sm" onClick={() => listener.current?.flush()}>
+                    <Icon name="enter" size={16} /> J’ai fini ma phrase
+                  </button>
+                ) : (
+                  micOn &&
+                  state === 'listening' && (
+                    <div className="level-meter" aria-hidden>
+                      <span style={{ width: `${Math.round(micLevel * 100)}%` }} />
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
+          </div>
           <div className="controls">
             <button className="ctl" onClick={() => replay(false)} title="Répéter">
               <Icon name="replay" size={20} />
@@ -1101,54 +1150,21 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
               aria-label={micOn ? 'Couper le micro' : 'Activer le micro'}
               title={micOn ? 'Micro ouvert : touchez pour le couper' : 'Activer le micro'}
             >
-              {micOn ? <Icon name="mic" size={36} /> : <Icon name="micOff" size={36} />}
+              {micOn ? <Icon name="mic" size={32} /> : <Icon name="micOff" size={32} />}
             </button>
             <button className="ctl" onClick={() => setHelp(!help)} aria-pressed={help} title="Débuts de réponse et mots utiles">
               <Icon name="tip" size={20} />
               <span>Aide</span>
             </button>
-            <button
-              className="ctl"
-              onClick={() => {
-                gen.current++;
-                tts.stop();
-                speakQueue.current = Promise.resolve();
-                backToListening();
-              }}
-              title="Interrompre Emma et parler"
-            >
-              <Icon name="hand" size={20} />
-              <span>Interrompre</span>
+            <button className="ctl ctl-write" onClick={toggleWriting} aria-pressed={inputShown} title="Écrire votre réponse">
+              <Icon name="keyboard" size={20} />
+              <span>Écrire</span>
             </button>
           </div>
-          <p className="tiny muted center" style={{ margin: 0 }}>
-            {micOn
-              ? `Micro ouvert en permanence · ${resolveSttEngine() === 'whisper' ? 'Whisper local' : 'reconnaissance du navigateur'} · Emma répond après ${(settings.silenceMs / 1000).toFixed(1)} s de silence`
-              : 'Micro coupé · vous pouvez aussi écrire votre réponse'}
-          </p>
-          {micOn && micState === 'hearing' && (
-            <button className="btn sm" onClick={() => listener.current?.flush()}>
-              <Icon name="enter" size={16} /> J’ai fini ma phrase
-            </button>
-          )}
-          {isIOS() && (
-            <div className="row center" style={{ justifyContent: 'center' }}>
-              <CopyJournalButton className="btn ghost sm" />
-            </div>
-          )}
-          {error && (
-            <p className="small center" style={{ color: 'var(--danger)' }}>
-              {error}
-            </p>
-          )}
-          {ended && (
-            <button className="btn primary" onClick={finish}>
-              Voir le bilan →
-            </button>
-          )}
+          <p className="tiny muted center talk-tip">{micInfo}</p>
         </div>
 
-        <div className="stack">
+        <div className="stack talk-main">
           {mission && <GoalList mission={mission} goals={goals} compact />}
           {help && q && (
             <div className="help-box">
@@ -1178,6 +1194,12 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
             )}
             <div ref={chatEnd} />
           </div>
+          {error && <p className="small talk-error">{error}</p>}
+          {ended && (
+            <button className="btn primary" onClick={finish}>
+              Voir le bilan →
+            </button>
+          )}
           <form
             className="row chat-input"
             style={{ flexWrap: 'nowrap' }}
@@ -1197,11 +1219,13 @@ function Conversation({ session, onExit }: { session: TutorSession; onExit: () =
             }}
           >
             <input
+              ref={typedInput}
               className="input"
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
               placeholder="…ou écrivez votre réponse en anglais"
               aria-label="Écrire une réponse"
+              enterKeyHint="send"
             />
             <button className="btn primary" type="submit" disabled={!typed.trim()}>
               Envoyer

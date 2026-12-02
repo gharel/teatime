@@ -4,6 +4,9 @@
  * ------------------------------------------------------------------ */
 import type { CSSProperties } from 'react';
 import {
+  EllipsisVertical,
+  ExternalLink,
+  Keyboard,
   Share,
   Copy,
   CornerDownLeft,
@@ -219,6 +222,10 @@ export const ICONS = {
   history: ScrollText,
   enter: CornerDownLeft,
   untimed: TimerOff,
+  // conversation, menu mobile
+  keyboard: Keyboard,
+  more: EllipsisVertical,
+  external: ExternalLink,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

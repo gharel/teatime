@@ -1492,7 +1492,7 @@ details[open] > .accordion-trigger .accordion-chevron {
     grid-template-columns: minmax(320px, 420px) 1fr;
     align-items: start;
   }
-  .tutor-stage {
+  .talk-left {
     position: sticky;
     top: 20px;
   }
@@ -1843,16 +1843,6 @@ select.input {
   .kbd-hint,
   .option .key {
     display: none;
-  }
-}
-/* Mobile / tablette : avatar plus compact pour garder la conversation visible */
-@media (max-width: 999px) {
-  .tutor-stage .avatar-wrap {
-    width: min(52vw, 230px);
-  }
-  .tutor-stage .subtitle {
-    min-height: 2.4em;
-    font-size: 1rem;
   }
 }
 
@@ -2700,29 +2690,235 @@ button.unit-card {
 .goal-next {
   font-weight: 400;
 }
-@media (max-width: 999px) {
-  .app.immersive .chat {
-    max-height: 40dvh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
+
+/* Conversation : barre du haut sur une ligne (le titre se coupe), progression des questions */
+.talk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
 }
-@media (max-width: 999px) {
-  .app.immersive .tutor-stage .avatar-wrap {
-    width: min(38vw, 160px);
-  }
-  .app.immersive .tutor-stage {
-    gap: 8px;
-  }
-  .chat-input {
-    position: sticky;
-    bottom: env(safe-area-inset-bottom);
-    z-index: 5;
-    padding: 10px 0;
-    background: var(--bg);
-  }
+.talk-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.talk-title svg,
+.talk-title .chip,
+.talk-bar > .chip,
+.talk-bar > .btn {
+  flex-shrink: 0;
+}
+.talk-title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.talk-count {
+  font-variant-numeric: tabular-nums;
+}
+.talk > .progress {
+  margin: 6px 0 14px;
+  flex-shrink: 0;
+}
+.talk-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.stage-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.stage-info .subtitle {
+  margin: 0;
+}
+.stage-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+}
+.talk-error {
+  color: var(--danger);
+  margin: 0;
 }
 
+/* Petit panneau (menu du profil, infos de la conversation) */
+.popover {
+  position: relative;
+  flex-shrink: 0;
+}
+.popover-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  width: min(300px, calc(100vw - 24px));
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-md);
+}
+.popover-text {
+  margin: 0;
+  padding: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  align-items: flex-start;
+}
+.popover-text svg {
+  margin-top: 1px;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+
+/* Téléphone et tablette : la conversation tient dans l'écran. Emma en bandeau, le fil seul défile,
+   les commandes restent en bas sur une ligne. */
+@media (max-width: 999px) {
+  .talk {
+    --talk-chrome: 72px;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--talk-chrome));
+    height: calc(100dvh - var(--talk-chrome));
+    min-height: 460px;
+  }
+  .talk .tutor-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+  }
+  .talk-left {
+    display: contents;
+  }
+  .talk .tutor-stage {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .talk .tutor-stage .avatar-wrap {
+    width: 92px;
+    flex-shrink: 0;
+  }
+  .talk .avatar-wrap.listening::after {
+    border-radius: 18px;
+    border-width: 3px;
+  }
+  .talk .stage-info {
+    flex: 1;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .talk .state-pill {
+    padding: 3px 10px;
+    font-size: 0.8125rem;
+  }
+  .talk .subtitle {
+    min-height: calc(3 * 1.35em);
+    max-width: none;
+    text-align: left;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .talk .stage-actions {
+    justify-content: flex-start;
+    min-height: 32px;
+    width: 100%;
+  }
+  .talk .level-meter {
+    width: 100%;
+    max-width: 160px;
+  }
+  .talk-main {
+    order: 1;
+    flex: 1;
+    min-height: 0;
+    gap: 8px;
+  }
+  .talk .chat {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px 2px 6px;
+  }
+  .talk .help-box {
+    flex-shrink: 0;
+    max-height: 32dvh;
+    overflow-y: auto;
+  }
+  .talk .goals-card {
+    flex-shrink: 0;
+  }
+  .talk .goals-card[open] {
+    max-height: 36dvh;
+    overflow-y: auto;
+  }
+  .talk .controls {
+    order: 2;
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .talk .controls .ctl {
+    min-width: 0;
+    width: 100%;
+  }
+  .talk .controls .mic-btn {
+    width: 64px;
+    height: 64px;
+    margin: 0 4px;
+  }
+  .talk-tip,
+  .talk-ai {
+    display: none;
+  }
+  .talk:not(.writing) .chat-input {
+    display: none;
+  }
+  .talk .chat-input {
+    flex-shrink: 0;
+  }
+}
+/* Plein écran du téléphone : pas de barre d'onglets, marges de 16 px en haut et en bas. */
+@media (max-width: 899px) {
+  .talk {
+    --talk-chrome: calc(32px + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 1000px) {
+  .ctl-write {
+    display: none;
+  }
+}
 /* Atelier d'écriture, historique */
 .ai-correction,
 .model-text {
@@ -2787,4 +2983,135 @@ button.unit-card {
     min-width: 48px;
     font-size: 0.625rem;
   }
+}
+
+/* En-tête du téléphone : série et objectif du jour, menu du profil (pages secondaires, thème) */
+.header-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-pastille);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.header-status:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.header-status .flame {
+  color: var(--corail);
+}
+.ring.xs {
+  width: 18px;
+  height: 18px;
+}
+.ring.xs > span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--secondary);
+}
+.profile-btn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.profile-btn:hover,
+.profile-btn[aria-expanded='true'] {
+  background: color-mix(in oklab, var(--primary) 22%, var(--background));
+}
+.menu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  color: inherit;
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+a.menu-item:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.menu-item svg {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.menu-theme {
+  justify-content: space-between;
+  gap: 8px;
+}
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+.segmented button {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 2px);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--shadow-xs);
+}
+@media (max-width: 899px) {
+  .mobile-header .theme-toggle,
+  .mobile-header .seulement-desktop {
+    display: none;
+  }
+  /* Série et objectif du jour sont dans l'en-tête ; XP total et rang dans le menu du profil. */
+  .stats-strip {
+    display: none;
+  }
+}
+
+/* Barre d'onglets : Emma, au centre, mise en avant */
+.bottom-nav .ico {
+  display: grid;
+  place-items: center;
+  height: 30px;
+}
+.bottom-nav .nav-emma .ico {
+  width: 48px;
+  border-radius: var(--radius-lg);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.bottom-nav .nav-emma[aria-current='page'] svg {
+  color: var(--primary-foreground);
 }
