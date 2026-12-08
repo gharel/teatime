@@ -967,6 +967,8 @@ class TtsService {
   speak(text: string, rate = getState().settings.speechRate): Promise<void> {
     const clean = cleanForSpeech(text);
     if (!clean) return Promise.resolve();
+    // Navigateur piloté par un robot (tests, vérifications) : on se tait (la voix de Windows passe outre --mute-audio).
+    if (navigator.webdriver) return Promise.resolve();
     const s = getState().settings;
     const useNeural = s.ttsEngine !== 'system' && (this.waking || this.neuralUsable()) && !!this.unlockAudio();
     window.clearTimeout(this.idleTimer);
