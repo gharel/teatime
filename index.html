@@ -9,24 +9,35 @@
     <!-- L'appli gère ses propres thèmes : on demande aux modes sombres forcés (Dark Reader, mode nuit
          de Brave iOS) de ne pas inverser ses couleurs (rendu « en négatif »). -->
     <meta name="darkreader-lock" />
-    <!-- Écran de démarrage (dans #root, remplacé par la première page de l'appli) : jamais de page vide,
-         même quand les fichiers de l'appli ne se chargent pas. Couleurs du thème sans la feuille de style. -->
+    <!-- Écran de lancement (comme Hometastic) : affiché dès la page reçue, par-dessus l'appli, retiré en
+         fondu quand la première page est affichée (main.tsx). Jamais de page vide, même quand les fichiers
+         de l'appli ne se chargent pas (message et « Recharger »). Couleurs du thème sans la feuille de style. -->
     <style>
       /* Couleur de marque (vert thé, --marque et --marque-sombre de styles.css) et texte posé dessus */
-      html { background: #ffffff; color: #0a0a0a; --boot-marque: oklch(0.5 0.112 155); --boot-sur-marque: #fafafa; }
-      html[data-theme='dark'] { background: #0a0a0a; color: #fafafa; --boot-marque: oklch(0.8 0.12 155); --boot-sur-marque: #171717; }
+      html { --boot-fond: #ffffff; --boot-texte: #0a0a0a; --boot-marque: oklch(0.5 0.112 155); --boot-sur-marque: #fafafa; background: var(--boot-fond); color: var(--boot-texte); }
+      html[data-theme='dark'] { --boot-fond: #0a0a0a; --boot-texte: #fafafa; --boot-marque: oklch(0.8 0.12 155); --boot-sur-marque: #171717; }
       @media (prefers-color-scheme: dark) {
-        html:not([data-theme='light']) { background: #0a0a0a; color: #fafafa; --boot-marque: oklch(0.8 0.12 155); --boot-sur-marque: #171717; }
+        html:not([data-theme='light']) { --boot-fond: #0a0a0a; --boot-texte: #fafafa; --boot-marque: oklch(0.8 0.12 155); --boot-sur-marque: #171717; }
       }
       body { margin: 0; }
-      #boot { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; font: 600 18px/1.4 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-      #boot img { width: 64px; height: 64px; }
-      #boot p { margin: 0; max-width: 22em; font-size: 15px; font-weight: 400; opacity: 0.85; }
+      #boot { position: fixed; inset: 0; z-index: 1000; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: var(--boot-fond); color: var(--boot-marque); font: 600 22px/1.2 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; transition: opacity 0.25s ease; }
+      #boot img { width: 88px; height: 88px; }
+      #boot p { margin: 0; max-width: 22em; color: var(--boot-texte); font-size: 15px; font-weight: 400; line-height: 1.4; opacity: 0.85; }
       #boot button { font: inherit; font-size: 16px; font-weight: 500; min-height: 44px; padding: 10px 24px; border: 0; border-radius: 8px; background: var(--boot-marque); color: var(--boot-sur-marque); cursor: pointer; }
       #boot [hidden] { display: none; }
-      .boot-spin { width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 3px solid rgba(128, 128, 128, 0.3); border-top-color: var(--boot-marque); animation: boot-spin 0.9s linear infinite; }
-      @keyframes boot-spin { to { transform: rotate(360deg); } }
-      @media (prefers-reduced-motion: reduce) { .boot-spin { animation-duration: 3s; } }
+      #boot.fini { opacity: 0; pointer-events: none; }
+      /* Barre d'avancement : 90 % en 4 s, complétée par main.tsx quand la première page est affichée. */
+      .boot-barre { width: 96px; height: 4px; overflow: hidden; border-radius: 2px; background: color-mix(in oklab, var(--boot-marque) 18%, transparent); }
+      .boot-avance { display: block; width: 100%; height: 100%; border-radius: 2px; background: var(--boot-marque); transform-origin: left center; transform: scaleX(0.9); animation: boot-remplir 4s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+      #boot.fini .boot-avance { transform: scaleX(1); animation: none; }
+      @keyframes boot-remplir { from { transform: scaleX(0.05); } to { transform: scaleX(0.9); } }
+      @media (prefers-reduced-motion: reduce) {
+        #boot { transition: none; }
+        /* styles.css coupe toutes les animations (!important) avec « Réduire les animations » : la barre
+           en est exclue (information, pas décoration), sinon elle resterait figée. */
+        .boot-avance { animation: boot-remplir 4s cubic-bezier(0.2, 0.7, 0.3, 1) both !important; }
+        #boot.fini .boot-avance { animation: none !important; }
+      }
     </style>
     <script>
       // Démarrage surveillé. Après une mise à jour du site, le navigateur peut rouvrir une ancienne copie
@@ -51,7 +62,7 @@
           function go() {
             var m = document.getElementById('boot-msg');
             var b = document.getElementById('boot-retry');
-            var s = document.getElementById('boot-spin');
+            var s = document.getElementById('boot-barre');
             if (!m || !b || boot.ok) return;
             m.textContent = msg;
             m.hidden = b.hidden = false;
@@ -175,15 +186,14 @@
     <title>Tea Time English</title>
   </head>
   <body>
-    <div id="root">
-      <div id="boot" role="status">
-        <img src="./favicon.svg" alt="" />
-        <span>Tea Time English</span>
-        <span class="boot-spin" id="boot-spin" aria-hidden="true"></span>
-        <p id="boot-msg" hidden></p>
-        <button id="boot-retry" type="button" onclick="location.reload()" hidden>Recharger</button>
-      </div>
+    <div id="boot" role="status" aria-label="Chargement de Tea Time English">
+      <img src="./favicon.svg" alt="" />
+      <span>Tea Time English</span>
+      <span class="boot-barre" id="boot-barre" aria-hidden="true"><span class="boot-avance"></span></span>
+      <p id="boot-msg" hidden></p>
+      <button id="boot-retry" type="button" onclick="location.reload()" hidden>Recharger</button>
     </div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

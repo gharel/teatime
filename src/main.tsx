@@ -22,5 +22,30 @@ createRoot(document.getElementById('root')!).render(
   </ErrorBoundary>,
 );
 
+// Écran de lancement (index.html) : retiré en fondu, barre complétée, dès que la première page est
+// affichée (page chargée à la demande comprise), au plus tard après 10 s. En cas d'échec du démarrage,
+// il reste, avec son message et « Recharger ».
+const root = document.getElementById('root')!;
+const lancement = document.getElementById('boot');
+function retirerLancement() {
+  if (!lancement?.isConnected || lancement.classList.contains('fini')) return;
+  lancement.setAttribute('aria-hidden', 'true');
+  lancement.classList.add('fini');
+  setTimeout(() => lancement.remove(), 300);
+}
+function pageAffichee() {
+  return root.childElementCount > 0 && !root.querySelector('.page-loading');
+}
+const guet = new MutationObserver(() => {
+  if (!pageAffichee()) return;
+  guet.disconnect();
+  requestAnimationFrame(retirerLancement);
+});
+guet.observe(root, { childList: true, subtree: true });
+setTimeout(() => {
+  guet.disconnect();
+  retirerLancement();
+}, 10_000);
+
 // Espaces insécables du français (avant : ; ! ?, après «…) sur tout le texte affiché, fenêtres comprises.
 demarrerTypographie(document.body);
