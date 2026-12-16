@@ -1,7 +1,7 @@
 {
   "name": "teatime",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Webapp d'apprentissage de l'anglais pour francophones : test de niveau CECRL, exercices, jeux et prof vocale IA 100 % locale et gratuite.",
   "scripts": {
