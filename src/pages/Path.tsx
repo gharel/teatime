@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import type { Level, Unit } from '../types';
 import { LEVELS } from '../types';
 import { ALL_UNITS, searchUnits, UNITS_BY_LEVEL } from '../data/lessons';
 import { CEFR_INFO } from '../lib/placement';
+import { readPathMemory, writePathMemory } from '../lib/pathMemory';
 import { setLevel, useAppState } from '../lib/store';
-import { LevelBadge, navigate, ProgressBar, Stars } from '../components/ui';
+import { LevelBadge, navigate, ProgressBar, Stars, venantDUneLecon } from '../components/ui';
 import LessonPicker from '../components/LessonPicker';
 import Icon, { ICONS, IconBadge, unitIcon } from '../components/Icon';
 
@@ -13,8 +14,24 @@ type Tab = Level | 'all';
 export default function Path() {
   const level = useAppState((s) => s.profile.level);
   const units = useAppState((s) => s.units);
-  const [tab, setTab] = useState<Tab>(level ?? 'A1');
-  const [query, setQuery] = useState('');
+  // Onglet et recherche retrouvés au retour d’une leçon (mémoire de la session).
+  const [saved] = useState(readPathMemory);
+  const [tab, setTab] = useState<Tab>(saved.tab ?? level ?? 'A1');
+  const [query, setQuery] = useState(saved.query);
+  useEffect(() => writePathMemory({ tab, query }), [tab, query]);
+
+  // Retour d’une leçon : on retrouve la position quittée (le défilement est suivi tant que le Parcours est affiché).
+  useLayoutEffect(() => {
+    if (venantDUneLecon()) window.scrollTo(0, readPathMemory().y);
+    else writePathMemory({ y: Math.round(window.scrollY) });
+  }, []);
+  useEffect(() => {
+    const track = () => {
+      if (window.location.hash === '#/parcours') writePathMemory({ y: Math.round(window.scrollY) });
+    };
+    window.addEventListener('scroll', track, { passive: true });
+    return () => window.removeEventListener('scroll', track);
+  }, []);
 
   const searching = query.trim().length > 0;
   const list: Unit[] = searching ? searchUnits(query) : tab === 'all' ? ALL_UNITS : UNITS_BY_LEVEL[tab];

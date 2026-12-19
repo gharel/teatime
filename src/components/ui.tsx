@@ -14,6 +14,23 @@ function currentHash() {
   return window.location.hash.replace(/^#/, '') || '/';
 }
 
+// Page d’où l’on vient : le Parcours retrouve sa position quand on revient d’une leçon, par n’importe quel lien.
+// Suivi ici, toujours chargé, car l’écran Parcours est chargé à la demande, après le changement d’adresse.
+let pagePrecedente = '';
+let pageCourante = '';
+if (typeof window !== 'undefined') {
+  pageCourante = currentHash();
+  window.addEventListener('hashchange', () => {
+    pagePrecedente = pageCourante;
+    pageCourante = currentHash();
+  });
+}
+
+/** Vrai si la page affichée vient d’être ouverte depuis une leçon. */
+export function venantDUneLecon(): boolean {
+  return pagePrecedente.startsWith('/lecon/');
+}
+
 export function useRoute(): string {
   return useSyncExternalStore(
     (cb) => {
